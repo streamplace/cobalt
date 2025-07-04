@@ -1,0 +1,14 @@
+repo:com.example.record
+repo:com.example.record?action=*
+repo:*
+repo?action=all&collection=com.example.record&collection=com.example.other
+
+rpc:com.example.query?aud=did:web:api.example.com%23api_example
+rpc?aud=did%3Aweb%3Aapi.example.com%23frag&lxm=com.example.query&lxm=com.example.procedure
+
+blob:image/*?maxSize=2000
+blob?accept=image%2Fpng&accept=image%2Fjpeg&maxSize=123
+
+account:email?manage=deactivate
+identity:handle?plc=rotation
+include:app.example.authBasics

@@ -1,0 +1,13 @@
+
+blob:image/png?maxSize=-123
+blob:image/png?maxSize=blah
+blob:image/png?maxSize
+blob:image/png?maxSize=123?maxSize=123
+
+# TODO: these partial strings
+#repo:123
+#repo
+#repo:
+#rpc:123
+#rpc
+#rpc:com.example.query?aud=api.example.com
