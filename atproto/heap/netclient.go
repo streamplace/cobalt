@@ -1,4 +1,4 @@
-package netclient
+package heap
 
 import (
 	"bytes"

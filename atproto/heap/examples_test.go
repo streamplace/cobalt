@@ -1,8 +1,9 @@
-package netclient
+package heap
 
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/bluesky-social/indigo/atproto/repo"
@@ -66,5 +67,42 @@ func ExampleNetClient_GetAccountStatus() {
 	}
 
 	fmt.Printf("active=%t status=%s\n", active, status)
-	// Output: active=true status=
+	// active=true status=
+}
+
+func ExampleNetClient_GetRecordUnverified() {
+
+	ctx := context.Background()
+	nc := NewNetClient()
+	did := syntax.DID("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
+	collection := syntax.NSID("app.bsky.actor.profile")
+	rkey := syntax.RecordKey("self")
+
+	raw, _, err := nc.GetRecordUnverified(ctx, did, collection, rkey)
+	if err != nil {
+		panic("failed to fetch record: " + err.Error())
+	}
+	var record map[string]any
+	_ = json.Unmarshal(*raw, &record)
+
+	fmt.Println(record["displayName"])
+	// AT Protocol Developers
+}
+
+func ExampleNetClient_GetRecord() {
+
+	ctx := context.Background()
+	nc := NewNetClient()
+	did := syntax.DID("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
+	collection := syntax.NSID("app.bsky.actor.profile")
+	rkey := syntax.RecordKey("self")
+
+	var record map[string]any
+	_, err := nc.GetRecord(ctx, did, collection, rkey, &record)
+	if err != nil {
+		panic("failed to fetch record: " + err.Error())
+	}
+
+	fmt.Println(record["displayName"])
+	// Output: AT Protocol Developers
 }
