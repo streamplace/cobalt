@@ -82,7 +82,7 @@ func (pc *PDSClient) UploadBlob(ctx context.Context, mimeType string, input io.R
 	}
 
 	var out uploadBlobResp
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		return nil, fmt.Errorf("failed decoding JSON response body: %w", err)
 	}
 	return &out.Blob, nil
