@@ -65,7 +65,7 @@ func main() {
 	}
 
 	// default logging to stderr
-	h := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})
+	h := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})
 	slog.SetDefault(slog.New(h))
 
 	if err := app.Run(context.Background(), os.Args); err != nil {
@@ -74,9 +74,10 @@ func main() {
 	}
 }
 
-// XXX: error handling (errgroup?)
+// TODO: error handling (errgroup?)
 func enumerateAccounts(cmd *cli.Command, collection syntax.NSID, tasks chan syntax.DID) error {
 	ctx := context.Background()
+	slog.Info("enumerating accounts", "collection", collection)
 	defer close(tasks)
 
 	c := client.NewAPIClient(cmd.String("relay-host"))
@@ -90,10 +91,6 @@ func enumerateAccounts(cmd *cli.Command, collection syntax.NSID, tasks chan synt
 			slog.Error("enumerating accounts", "host", c.Host, "cursor", cursor, "err", err)
 			return err
 		}
-		if page.Cursor == nil || *page.Cursor == "" || *page.Cursor == cursor {
-			break
-		}
-		cursor = *page.Cursor
 
 		for _, row := range page.Repos {
 			did, err := syntax.ParseDID(row.Did)
@@ -103,6 +100,11 @@ func enumerateAccounts(cmd *cli.Command, collection syntax.NSID, tasks chan synt
 			}
 			tasks <- did
 		}
+
+		if page.Cursor == nil || *page.Cursor == "" || *page.Cursor == cursor {
+			break
+		}
+		cursor = *page.Cursor
 	}
 	return nil
 }
@@ -141,9 +143,6 @@ func runDumpRecord(ctx context.Context, cmd *cli.Command) error {
 			ctx := context.Background()
 			defer wg.Done()
 			for did := range tasks {
-				// do work here
-				fmt.Println(did) // XXX
-
 				var rec json.RawMessage
 				recCID, err := nc.GetRecord(ctx, did, collection, rkey, &rec)
 				if err != nil {
@@ -212,6 +211,7 @@ func runDumpCollection(ctx context.Context, cmd *cli.Command) error {
 					continue
 				}
 
+				// NOTE: much of this routine should be refactored in to a 'repo.WalkRecords()' method
 				err = repo.MST.Walk(func(key []byte, val cid.Cid) error {
 					wcoll, rkey, err := syntax.ParseRepoPath(string(key))
 					if err != nil {
@@ -239,7 +239,7 @@ func runDumpCollection(ctx context.Context, cmd *cli.Command) error {
 					}
 
 					var recRaw json.RawMessage
-					if err := json.Unmarshal(recJSON, recRaw); err != nil {
+					if err := json.Unmarshal(recJSON, &recRaw); err != nil {
 						return err
 					}
 
