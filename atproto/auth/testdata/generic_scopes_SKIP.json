@@ -1,0 +1,10 @@
+[
+    {
+        "scope": "my-res:my%20pos",
+        "generic": {
+            "resource": "my-res",
+            "positional": "my pos",
+            "params": {}
+        }
+    }
+]

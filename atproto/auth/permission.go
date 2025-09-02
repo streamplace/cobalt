@@ -4,8 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"strconv"
 	"strings"
+
+	"github.com/bluesky-social/indigo/atproto/syntax"
 )
 
 var (
@@ -13,32 +14,32 @@ var (
 	ErrUnknownScope            = errors.New("unknown scope type")
 )
 
+type GenericPermission struct {
+	Resource   string     `json:"resource"`
+	Positional string     `json:"positional"`
+	Params     url.Values `json:"params"`
+}
+
 type Permission struct {
 	Type     string `json:"type,omitempty"`
 	Resource string `json:"resource"`
 
+	// common params (eg, identity, account)
+	Attribute string   `json:"attr,omitempty"`
+	Action    []string `json:"action,omitempty"`
+	Audience  string   `json:"aud,omitempty"`
+
 	// repo
 	Collections []string `json:"collection,omitempty"`
-	Action      string   `json:"action,omitempty"`
 
 	// rpc
 	Endpoints []string `json:"lxm,omitempty"`
-	Audience  string   `json:"aud,omitempty"`
 
 	// blob
-	MaxSize *uint64  `json:"maxSize,omitempty"`
-	Accept  []string `json:"accept,omitempty"`
-
-	// account
-	Read   []string `json:"read,omitempty"`
-	Manage []string `json:"manage,omitempty"`
-
-	// identity
-	DID []string `json:"did,omitempty"`
-	PLC []string `json:"plc,omitempty"`
+	Accept []string `json:"accept,omitempty"`
 
 	// include
-	PermissionSet string `json:"permissionSet,omitempty"`
+	NSID string `json:"nsid,omitempty"`
 }
 
 func (p *Permission) Scope() string {
@@ -47,14 +48,42 @@ func (p *Permission) Scope() string {
 	params := make(url.Values)
 
 	switch p.Resource {
+	case "account":
+		if p.Attribute != "" {
+			positional = p.Attribute
+		}
+		if len(p.Action) != 0 {
+			params["action"] = p.Action
+		}
+	case "blob":
+		if len(p.Accept) == 1 {
+			positional = p.Accept[0]
+		} else if len(p.Accept) > 1 {
+			params["accept"] = p.Accept
+		}
+	case "identity":
+		if p.Attribute != "" {
+			positional = p.Attribute
+		}
+		if len(p.Action) != 0 {
+			params["action"] = p.Action
+		}
+	case "include":
+		if p.NSID != "" {
+			positional = p.NSID
+		}
+		// TODO: other params...
+		if p.Audience != "" {
+			params.Set("aud", p.Audience)
+		}
 	case "repo":
 		if len(p.Collections) == 1 {
 			positional = p.Collections[0]
 		} else if len(p.Collections) > 1 {
 			params["collection"] = p.Collections
 		}
-		if p.Action != "" {
-			params.Set("action", p.Action)
+		if len(p.Action) != 0 {
+			params["action"] = p.Action
 		}
 	case "rpc":
 		if len(p.Endpoints) == 1 {
@@ -62,41 +91,6 @@ func (p *Permission) Scope() string {
 		} else if len(p.Endpoints) > 1 {
 			params["lxm"] = p.Endpoints
 		}
-		if p.Audience != "" {
-			params.Set("aud", p.Audience)
-		}
-	case "blob":
-		if p.MaxSize != nil {
-			params.Set("maxSize", strconv.Itoa(int(*p.MaxSize)))
-		}
-		if len(p.Accept) == 1 {
-			positional = p.Accept[0]
-		} else if len(p.Accept) > 1 {
-			params["accept"] = p.Accept
-		}
-	case "account":
-		if len(p.Read) == 1 {
-			positional = p.Read[0]
-		} else if len(p.Read) > 1 {
-			params["read"] = p.Read
-		}
-		if len(p.Manage) > 0 {
-			params["manage"] = p.Manage
-		}
-	case "identity":
-		if len(p.DID) == 1 {
-			positional = p.DID[0]
-		} else if len(p.DID) > 1 {
-			params["did"] = p.DID
-		}
-		if len(p.PLC) > 0 {
-			params["plc"] = p.PLC
-		}
-	case "include":
-		if p.PermissionSet != "" {
-			positional = p.PermissionSet
-		}
-		// TODO: other params...
 		if p.Audience != "" {
 			params.Set("aud", p.Audience)
 		}
@@ -114,7 +108,7 @@ func (p *Permission) Scope() string {
 	return scope
 }
 
-func ParseScope(scope string) (*Permission, error) {
+func ParseGenericScope(scope string) (*GenericPermission, error) {
 
 	front, query, _ := strings.Cut(scope, "?")
 	resource, positional, _ := strings.Cut(front, ":")
@@ -124,87 +118,209 @@ func ParseScope(scope string) (*Permission, error) {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidPermissionSyntax, err)
 	}
 
-	p := Permission{
-		Type:     "permission",
-		Resource: resource,
+	p := GenericPermission{
+		Resource:   resource,
+		Positional: positional,
+		Params:     params,
+	}
+	return &p, nil
+}
+
+// TODO: improve this function
+func validBlobAccept(accept string) bool {
+	if accept == "*/*" {
+		return true
+	}
+	parts := strings.SplitN(accept, "/", 3)
+	if len(parts) != 2 {
+		return false
+	}
+	if parts[0] == "*" {
+		return false
+	}
+	if parts[1] == "**" {
+		return false
+	}
+	return true
+}
+
+// TODO: improve this function
+func validServiceRef(accept string) bool {
+	parts := strings.SplitN(accept, "#", 3)
+	if len(parts) != 2 {
+		return false
+	}
+	_, err := syntax.ParseDID(parts[0])
+	if err != nil {
+		return false
+	}
+	if len(parts[1]) == 0 {
+		return false
+	}
+	return true
+}
+
+func ParseScope(scope string) (*Permission, error) {
+	// TODO: should unknown params be an error?
+
+	g, err := ParseGenericScope(scope)
+	if err != nil {
+		return nil, err
 	}
 
-	// TODO: should unknown fields be an error?
-	// TODO: could pre-parse in all the various fields? and then just positional per type
-	switch resource {
-	case "repo":
-		if params.Has("collection") {
-			if positional != "" {
+	p := Permission{
+		Type:     "permission",
+		Resource: g.Resource,
+	}
+
+	switch g.Resource {
+	case "account":
+		if g.Params.Has("attr") {
+			if g.Positional != "" || len(g.Params["attr"]) != 1 {
 				return nil, ErrInvalidPermissionSyntax
 			}
-			p.Collections = params["collection"]
+			p.Attribute = g.Params.Get("attr")
 		}
-		if positional != "" {
-			p.Collections = []string{positional}
+		if g.Positional != "" {
+			p.Attribute = g.Positional
 		}
-		p.Action = params.Get("action")
-	case "rpc":
-		if params.Has("lxm") {
-			if positional != "" {
+		if p.Attribute == "" {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		if p.Attribute != "" && p.Attribute != "email" && p.Attribute != "repo" && p.Attribute != "status" {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		if len(g.Params["action"]) > 1 {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		p.Action = g.Params["action"]
+		for _, act := range p.Action {
+			if act != "read" && act != "manage" {
 				return nil, ErrInvalidPermissionSyntax
 			}
-			p.Endpoints = params["lxm"]
 		}
-		if positional != "" {
-			p.Endpoints = []string{positional}
-		}
-		p.Audience = params.Get("aud")
 	case "blob":
-		if params.Has("accept") {
-			if positional != "" {
+		if g.Params.Has("accept") {
+			if g.Positional != "" {
 				return nil, ErrInvalidPermissionSyntax
 			}
-			p.Accept = params["accept"]
+			p.Accept = g.Params["accept"]
 		}
-		if positional != "" {
-			p.Accept = []string{positional}
+		if g.Positional != "" {
+			p.Accept = []string{g.Positional}
 		}
-		if params.Has("maxSize") {
-			v, err := strconv.ParseUint(params.Get("maxSize"), 10, 64)
+		if len(p.Accept) == 0 {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		for _, acc := range p.Accept {
+			if !validBlobAccept(acc) {
+				return nil, ErrInvalidPermissionSyntax
+			}
+		}
+	case "identity":
+		if g.Params.Has("attr") {
+			if g.Positional != "" || len(g.Params["attr"]) != 1 {
+				return nil, ErrInvalidPermissionSyntax
+			}
+			p.Attribute = g.Params.Get("attr")
+		}
+		if g.Positional != "" {
+			p.Attribute = g.Positional
+		}
+		if p.Attribute != "*" && p.Attribute != "handle" {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		if len(g.Params["action"]) > 1 {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		p.Action = g.Params["action"]
+		for _, act := range p.Action {
+			if act != "manage" && act != "submit" {
+				return nil, ErrInvalidPermissionSyntax
+			}
+		}
+	case "include":
+		if g.Params.Has("nsid") {
+			if g.Positional != "" || len(g.Params["nsid"]) != 1 {
+				return nil, ErrInvalidPermissionSyntax
+			}
+			p.NSID = g.Params.Get("nsid")
+		}
+		if g.Positional != "" {
+			p.NSID = g.Positional
+		}
+		_, err := syntax.ParseNSID(p.NSID)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidPermissionSyntax, err)
+		}
+		if g.Params.Has("aud") && (len(g.Params["aud"]) != 1 || g.Params.Get("aud") == "") {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		p.Audience = g.Params.Get("aud")
+		if p.Audience != "" && p.Audience != "*" && !validServiceRef(p.Audience) {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		// TODO: also parse most other params...
+	case "repo":
+		if g.Params.Has("collection") {
+			if g.Positional != "" {
+				return nil, ErrInvalidPermissionSyntax
+			}
+			p.Collections = g.Params["collection"]
+		}
+		if g.Positional != "" {
+			p.Collections = []string{g.Positional}
+		}
+		if len(p.Collections) == 0 {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		for _, coll := range p.Collections {
+			if coll == "*" {
+				continue
+			}
+			_, err := syntax.ParseNSID(coll)
 			if err != nil {
 				return nil, fmt.Errorf("%w: %w", ErrInvalidPermissionSyntax, err)
 			}
-			p.MaxSize = &v
 		}
-	case "account":
-		if params.Has("read") {
-			if positional != "" {
+		p.Action = g.Params["action"]
+		for _, act := range p.Action {
+			if act != "create" && act != "update" && act != "delete" {
 				return nil, ErrInvalidPermissionSyntax
 			}
-			p.Read = params["read"]
 		}
-		if positional != "" {
-			p.Read = []string{positional}
-		}
-		p.Manage = params["manage"]
-	case "identity":
-		if params.Has("did") {
-			if positional != "" {
+	case "rpc":
+		if g.Params.Has("lxm") {
+			if g.Positional != "" {
 				return nil, ErrInvalidPermissionSyntax
 			}
-			p.DID = params["did"]
+			p.Endpoints = g.Params["lxm"]
 		}
-		if positional != "" {
-			p.DID = []string{positional}
+		if g.Positional != "" {
+			p.Endpoints = []string{g.Positional}
 		}
-		p.PLC = params["plc"]
-	case "include":
-		if params.Has("permissionSet") {
-			if positional != "" {
-				return nil, ErrInvalidPermissionSyntax
+		if len(p.Endpoints) == 0 {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		if len(g.Params["aud"]) != 1 {
+			return nil, ErrInvalidPermissionSyntax
+		}
+		p.Audience = g.Params.Get("aud")
+		for _, nsid := range p.Endpoints {
+			if nsid == "*" {
+				if p.Audience == "*" {
+					return nil, ErrInvalidPermissionSyntax
+				}
+				continue
 			}
-			p.PermissionSet = params.Get("permissionSet")
+			_, err := syntax.ParseNSID(nsid)
+			if err != nil {
+				return nil, fmt.Errorf("%w: %w", ErrInvalidPermissionSyntax, err)
+			}
 		}
-		if positional != "" {
-			p.PermissionSet = positional
+		if p.Audience != "*" && !validServiceRef(p.Audience) {
+			return nil, ErrInvalidPermissionSyntax
 		}
-		// TODO: also parse most other params...
-		p.Audience = params.Get("aud")
 	default:
 		return nil, ErrUnknownScope
 	}

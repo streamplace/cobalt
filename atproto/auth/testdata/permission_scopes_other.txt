@@ -1,3 +1,0 @@
-atproto
-blah
-unknown:resource?type=true
