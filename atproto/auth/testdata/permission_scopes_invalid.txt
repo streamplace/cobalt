@@ -95,10 +95,6 @@ rpc?Lxm=com.example.method1&aud=*
 Rpc?lxm=com.example.method1&aud=*
 rpc:com.example.service?aud=did:web:example.com%23service_id&invalid=param
 
-# TODO: DID-level parsing
-#rpc:foo.bar.baz?aud=did:plc:111%23service_id
-#rpc:foo.bar.baz?aud=did:foo:bar%23service_id
-
 # missing LXM
 rpc?aud=did:web:example.com%23service_id
 rpc:?aud=did:web:example.com%23service_id

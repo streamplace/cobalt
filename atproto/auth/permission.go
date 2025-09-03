@@ -69,7 +69,6 @@ func (p *Permission) Scope() string {
 		if p.NSID != "" {
 			positional = p.NSID
 		}
-		// TODO: other params...
 		if p.Audience != "" {
 			params.Set("aud", p.Audience)
 		}
@@ -158,8 +157,6 @@ func validServiceRef(accept string) bool {
 }
 
 func ParseScope(scope string) (*Permission, error) {
-	// TODO: should unknown params be an error?
-
 	g, err := ParseGenericScope(scope)
 	if err != nil {
 		return nil, err
@@ -268,7 +265,7 @@ func ParseScope(scope string) (*Permission, error) {
 		if p.Audience != "" && p.Audience != "*" && !validServiceRef(p.Audience) {
 			return nil, ErrInvalidPermissionSyntax
 		}
-		// TODO: possibly other params in the future...
+		// possibly other params in the future...
 	case "repo":
 		for k, _ := range g.Params {
 			if !(k == "collection" || k == "action") {
