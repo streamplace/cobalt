@@ -7,6 +7,10 @@ account:invalid
 account:email?action=invalid
 account
 account:
+account:status?action=manage
+account:status
+Account:email
+account:Email
 
 blob
 blob:invalid
@@ -14,6 +18,8 @@ blob?accept=invalid-mime
 blob?accept=invalid
 blob:*/**
 blob:*/png
+blob?Accept=image/png
+Blob?accept=image/png
 
 identity:invalid
 identity:*?attr=*
@@ -21,13 +27,14 @@ identity:*?action=*
 identity:invalid
 identity:handle?action=invalid
 identity?attribute=invalid&action=invalid
-
-# TODO: will be supported?
-#identity:*?action=manage
-#identity:*?action=submit
+Identity:handle
+identity:Handle
+identity:*?action=manage
+identity:*?action=submit
 
 include
 include#
+Include:app.example.authBasics
 
 # invalid NSID
 include:
@@ -58,6 +65,9 @@ repo:*?action=*
 repo:invalid
 repo:com.example.foo?action=invalid
 repo?collection=invalid&action=invalid
+Repo:com.example.foo
+repo:*?Action=create
+repo:*?action=Create
 
 rpc
 rpc:123
@@ -81,13 +91,13 @@ rpc:invalid?aud=did:web:example.com%23service_id
 rpc:com.example.service?aud=invalid
 notrpc:com.example.service?aud=did:web:example.com%23service_id
 rpc?lxm=invalid&aud=invalid
+rpc?Lxm=com.example.method1&aud=*
+Rpc?lxm=com.example.method1&aud=*
+rpc:com.example.service?aud=did:web:example.com%23service_id&invalid=param
 
 # TODO: DID-level parsing
 #rpc:foo.bar.baz?aud=did:plc:111%23service_id
 #rpc:foo.bar.baz?aud=did:foo:bar%23service_id
-
-# TODO: unknown param validation
-#rpc:com.example.service?aud=did:web:example.com%23service_id&invalid=param
 
 # missing LXM
 rpc?aud=did:web:example.com%23service_id

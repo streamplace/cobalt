@@ -22,7 +22,7 @@ func TestRoundTrip(t *testing.T) {
 		"blob:image/*",
 		"blob?accept=image%2Fpng&accept=image%2Fjpeg",
 		"account:email?action=manage",
-		"identity:handle?action=submit",
+		"identity:handle",
 		"include:app.example.authBasics",
 	}
 

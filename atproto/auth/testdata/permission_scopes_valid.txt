@@ -2,21 +2,18 @@
 account:email?action=read
 account:email?action=manage
 account:repo?action=manage
-account:status?action=manage
-account:status
 account:email
 account:repo
+account?attr=email
 
 blob:image/png
 blob:*/*
 blob:image/*
+blob?accept=image/png
 
 identity:handle
 identity:*
 identity?attr=handle
-identity?attr=handle&action=manage
-identity:*?action=manage
-identity:*?action=submit
 
 include:app.example.authBasics
 include:com.example.bar

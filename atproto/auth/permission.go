@@ -65,9 +65,6 @@ func (p *Permission) Scope() string {
 		if p.Attribute != "" {
 			positional = p.Attribute
 		}
-		if len(p.Action) != 0 {
-			params["action"] = p.Action
-		}
 	case "include":
 		if p.NSID != "" {
 			positional = p.NSID
@@ -175,6 +172,11 @@ func ParseScope(scope string) (*Permission, error) {
 
 	switch g.Resource {
 	case "account":
+		for k, _ := range g.Params {
+			if !(k == "attr" || k == "action") {
+				return nil, fmt.Errorf("%w: unexpected param: %s", ErrInvalidPermissionSyntax, k)
+			}
+		}
 		if g.Params.Has("attr") {
 			if g.Positional != "" || len(g.Params["attr"]) != 1 {
 				return nil, ErrInvalidPermissionSyntax
@@ -187,7 +189,7 @@ func ParseScope(scope string) (*Permission, error) {
 		if p.Attribute == "" {
 			return nil, ErrInvalidPermissionSyntax
 		}
-		if p.Attribute != "" && p.Attribute != "email" && p.Attribute != "repo" && p.Attribute != "status" {
+		if p.Attribute != "" && p.Attribute != "email" && p.Attribute != "repo" {
 			return nil, ErrInvalidPermissionSyntax
 		}
 		if len(g.Params["action"]) > 1 {
@@ -200,6 +202,11 @@ func ParseScope(scope string) (*Permission, error) {
 			}
 		}
 	case "blob":
+		for k, _ := range g.Params {
+			if !(k == "accept") {
+				return nil, fmt.Errorf("%w: unexpected param: %s", ErrInvalidPermissionSyntax, k)
+			}
+		}
 		if g.Params.Has("accept") {
 			if g.Positional != "" {
 				return nil, ErrInvalidPermissionSyntax
@@ -218,6 +225,11 @@ func ParseScope(scope string) (*Permission, error) {
 			}
 		}
 	case "identity":
+		for k, _ := range g.Params {
+			if !(k == "attr") {
+				return nil, fmt.Errorf("%w: unexpected param: %s", ErrInvalidPermissionSyntax, k)
+			}
+		}
 		if g.Params.Has("attr") {
 			if g.Positional != "" || len(g.Params["attr"]) != 1 {
 				return nil, ErrInvalidPermissionSyntax
@@ -230,16 +242,12 @@ func ParseScope(scope string) (*Permission, error) {
 		if p.Attribute != "*" && p.Attribute != "handle" {
 			return nil, ErrInvalidPermissionSyntax
 		}
-		if len(g.Params["action"]) > 1 {
-			return nil, ErrInvalidPermissionSyntax
-		}
-		p.Action = g.Params["action"]
-		for _, act := range p.Action {
-			if act != "manage" && act != "submit" {
-				return nil, ErrInvalidPermissionSyntax
+	case "include":
+		for k, _ := range g.Params {
+			if !(k == "nsid" || k == "aud") {
+				return nil, fmt.Errorf("%w: unexpected param: %s", ErrInvalidPermissionSyntax, k)
 			}
 		}
-	case "include":
 		if g.Params.Has("nsid") {
 			if g.Positional != "" || len(g.Params["nsid"]) != 1 {
 				return nil, ErrInvalidPermissionSyntax
@@ -260,8 +268,13 @@ func ParseScope(scope string) (*Permission, error) {
 		if p.Audience != "" && p.Audience != "*" && !validServiceRef(p.Audience) {
 			return nil, ErrInvalidPermissionSyntax
 		}
-		// TODO: also parse most other params...
+		// TODO: possibly other params in the future...
 	case "repo":
+		for k, _ := range g.Params {
+			if !(k == "collection" || k == "action") {
+				return nil, fmt.Errorf("%w: unexpected param: %s", ErrInvalidPermissionSyntax, k)
+			}
+		}
 		if g.Params.Has("collection") {
 			if g.Positional != "" {
 				return nil, ErrInvalidPermissionSyntax
@@ -290,6 +303,11 @@ func ParseScope(scope string) (*Permission, error) {
 			}
 		}
 	case "rpc":
+		for k, _ := range g.Params {
+			if !(k == "lxm" || k == "aud") {
+				return nil, fmt.Errorf("%w: unexpected param: %s", ErrInvalidPermissionSyntax, k)
+			}
+		}
 		if g.Params.Has("lxm") {
 			if g.Positional != "" {
 				return nil, ErrInvalidPermissionSyntax
