@@ -3,9 +3,10 @@ module tangled.sh/bnewbold.net/cobalt
 go 1.24.0
 
 require (
-	github.com/bluesky-social/indigo v0.0.0-20250626183556-5641d3c27325
+	github.com/bluesky-social/indigo v0.0.0-20250926122318-7bec8976937c
 	github.com/bluesky-social/jetstream v0.0.0-20250414024304-d17bd81a945e
 	github.com/carlmjohnson/versioninfo v0.22.5
+	github.com/earthboundkid/versioninfo/v2 v2.24.1
 	github.com/flosch/pongo2/v6 v6.0.0
 	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/ipfs/go-cid v0.4.1
