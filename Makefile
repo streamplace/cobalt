@@ -12,6 +12,7 @@ help: ## Print info about all commands
 build: ## Build all executables
 	go build ./cmd/handlr
 	go build ./cmd/lexidex
+	go build ./cmd/glot
 
 .PHONY: all
 all: build

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"slices"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -13,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
@@ -107,11 +107,32 @@ func lintFilePath(ctx context.Context, cmd *cli.Command, p string) error {
 	// parse file regularly
 	// TODO: use json/v2 when available for case-sensitivity
 	var sf lexicon.SchemaFile
-	if err := json.Unmarshal(b, &sf); err != nil {
-		return err
+
+	// two-part parsing before looking at errors
+	err = json.Unmarshal(b, &sf)
+	if err == nil {
+		err = sf.FinishParse()
 	}
-	if err := sf.FinishParse(); err != nil {
-		return err
+	if err != nil {
+		iss := LintIssue{
+			FilePath: p,
+			//NSID
+			LintLevel:       "error",
+			LintName:        "schema-json-parse",
+			LintDescription: "parsing schema JSON file",
+			Message:         err.Error(),
+		}
+		if cmd.Bool("json") {
+			b, err := json.Marshal(iss)
+			if err != nil {
+				return nil
+			}
+			fmt.Println(string(b))
+		} else {
+			fmt.Printf(" 🔴 %s\n", p)
+			fmt.Printf("    [%s]: %s\n", iss.LintName, iss.Message)
+		}
+		return ErrLintFailures
 	}
 
 	issues := lintSchemaFile(p, sf)
@@ -178,7 +199,6 @@ func checkSchemaName(raw string) error {
 	}
 	return nil
 }
-
 
 func lintSchemaFile(p string, sf lexicon.SchemaFile) []LintIssue {
 	issues := []LintIssue{}
@@ -376,16 +396,24 @@ func lintSchemaDef(p string, nsid syntax.NSID, defname string, def lexicon.Schem
 		}
 		// TODO: at least one message type
 	case lexicon.SchemaPermissionSet:
-		if v.Description == nil || *v.Description == "" {
-			issues = append(issues, missingDesc())
+		if v.Title == nil || *v.Title == "" {
+			issues = append(issues, LintIssue{
+				FilePath:        p,
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "permissionset-no-title",
+				LintDescription: "permission sets should include a title",
+				Message:         "missing title",
+			})
 		}
+		// TODO: missing detail
 		// TODO: translated descriptions?
 		if len(v.Permissions) == 0 {
 			issues = append(issues, LintIssue{
 				FilePath:        p,
 				NSID:            nsid,
 				LintLevel:       "warn",
-				LintName:        "permissions-no-members",
+				LintName:        "permissionset-no-permissions",
 				LintDescription: "permission sets should define at least one permission",
 				Message:         "empty permission set",
 			})
@@ -450,7 +478,7 @@ func lintSchemaRecursive(p string, nsid syntax.NSID, def lexicon.SchemaDef) []Li
 					LintLevel:       "warn",
 					LintName:        "nullable-and-optional",
 					LintDescription: "object properties should not be both optional and nullable",
-					Message:         fmt.Sprintf("field is both nullabor and optional: %s", k),
+					Message:         fmt.Sprintf("field is both nullable and optional: %s", k),
 				})
 			}
 		}

@@ -8,6 +8,8 @@ github.com/bluesky-social/indigo v0.0.0-20250926122318-7bec8976937c h1:j9A7QYSa2
 github.com/bluesky-social/indigo v0.0.0-20250926122318-7bec8976937c/go.mod h1:n6QE1NDPFoi7PRbMUZmc2y7FibCqiVU4ePpsvhHUBR8=
 github.com/bluesky-social/indigo v0.0.0-20250928221656-62c257eeff41 h1:OwDMKlp/ELWdYD/Q47MZ5dtS9ZvyE/zxE+owwQ1Xqw0=
 github.com/bluesky-social/indigo v0.0.0-20250928221656-62c257eeff41/go.mod h1:n6QE1NDPFoi7PRbMUZmc2y7FibCqiVU4ePpsvhHUBR8=
+github.com/bluesky-social/indigo v0.0.0-20250929013805-0a9fed45fba0 h1:6EzjQjANF1PsJgtUnVlFwjm+0gzV3f3P2JldpMlVK50=
+github.com/bluesky-social/indigo v0.0.0-20250929013805-0a9fed45fba0/go.mod h1:n6QE1NDPFoi7PRbMUZmc2y7FibCqiVU4ePpsvhHUBR8=
 github.com/bluesky-social/jetstream v0.0.0-20250414024304-d17bd81a945e h1:P/O6TDHs53gwgV845uDHI+Nri889ixksRrh4bCkCdxo=
 github.com/bluesky-social/jetstream v0.0.0-20250414024304-d17bd81a945e/go.mod h1:WiYEeyJSdUwqoaZ71KJSpTblemUCpwJfh5oVXplK6T4=
 github.com/carlmjohnson/versioninfo v0.22.5 h1:O00sjOLUAFxYQjlN/bzYTuZiS0y6fWDQjMRvwtKgwwc=
