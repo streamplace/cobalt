@@ -38,6 +38,7 @@ func run(args []string) error {
 	app.Commands = []*cli.Command{
 		cmdLint,
 		cmdPull,
+		cmdStatus,
 	}
 	return app.Run(context.Background(), args)
 }
