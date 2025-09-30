@@ -39,6 +39,7 @@ func run(args []string) error {
 		cmdLint,
 		cmdPull,
 		cmdStatus,
+		cmdDiff,
 	}
 	return app.Run(context.Background(), args)
 }
