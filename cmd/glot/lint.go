@@ -21,11 +21,6 @@ import (
 )
 
 var (
-	// NOTE: not actually using these? and should replace with library if we did
-	ColorGreen  = "\033[32m"
-	ColorYellow = "\033[33m"
-	ColorReset  = "\033[0m"
-
 	// internal error used to set non-zero return code (but not print separately)
 	ErrLintFailures = errors.New("linting issues detected")
 )
@@ -438,7 +433,7 @@ func lintSchemaRecursive(p string, nsid syntax.NSID, def lexicon.SchemaDef) []Li
 
 	switch v := def.Inner.(type) {
 	case lexicon.SchemaPermission:
-		// TODO:
+		// TODO: anything?
 	case lexicon.SchemaNull:
 		// pass
 	case lexicon.SchemaBoolean:
