@@ -40,6 +40,7 @@ func run(args []string) error {
 		cmdPull,
 		cmdStatus,
 		cmdDiff,
+		cmdCompat,
 	}
 	return app.Run(context.Background(), args)
 }
