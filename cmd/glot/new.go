@@ -1,0 +1,110 @@
+package main
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/syntax"
+
+	"github.com/urfave/cli/v3"
+)
+
+//go:embed templates/record.json
+var tmplRecord string
+
+//go:embed templates/query-view.json
+var tmplQueryView string
+
+//go:embed templates/query-list.json
+var tmplQueryList string
+
+//go:embed templates/procedure.json
+var tmplProcedure string
+
+var cmdNew = &cli.Command{
+	Name:  "new",
+	Usage: "create new lexicon schema from template",
+	//ArgsUsage: `<schema-type> <nsid>`,
+	Arguments: []cli.Argument{
+		&cli.StringArg{
+			Name: "schema-type",
+		},
+		&cli.StringArg{
+			Name: "nsid",
+		},
+	},
+	Flags: []cli.Flag{
+		&cli.StringFlag{
+			Name:    "lexicons-dir",
+			Value:   "./lexicons/",
+			Usage:   "base directory for project Lexicon files",
+			Sources: cli.EnvVars("LEXICONS_DIR"),
+		},
+		&cli.BoolFlag{
+			Name:    "list-templates",
+			Aliases: []string{"l"},
+			Usage:   "list available templates (schema types)",
+		},
+	},
+	Action: runNew,
+}
+
+func runNew(ctx context.Context, cmd *cli.Command) error {
+
+	if cmd.Bool("list-templates") {
+		fmt.Println("Available schema templates:")
+		fmt.Println("")
+		fmt.Println("  record")
+		fmt.Println("  query-view")
+		fmt.Println("  query-list")
+		fmt.Println("  procedure")
+		return nil
+	}
+
+	nsid, err := syntax.ParseNSID(cmd.StringArg("nsid"))
+	if err != nil {
+		return fmt.Errorf("invalid schema NSID syntax: %w", err)
+	}
+
+	schemaType := cmd.StringArg("schema-type")
+
+	var orig json.RawMessage
+	switch schemaType {
+	case "record":
+		orig = []byte(tmplRecord)
+	case "query-view":
+		orig = []byte(tmplQueryView)
+	case "query-list":
+		orig = []byte(tmplQueryList)
+	case "procedure":
+		orig = []byte(tmplProcedure)
+	default:
+		return fmt.Errorf("unknown schema template: %s", schemaType)
+	}
+
+	d, err := data.UnmarshalJSON(orig)
+	if err != nil {
+		fmt.Println(orig)
+		fmt.Println(tmplRecord)
+		return fmt.Errorf("XXX")
+		//return err
+	}
+	d["id"] = nsid.String()
+
+	b, err := json.Marshal(d)
+	if err != nil {
+		return err
+	}
+
+	fpath := pathForNSID(cmd, nsid)
+	_, err = os.Stat(fpath)
+	if err == nil {
+		return fmt.Errorf("output file already exists: %s", fpath)
+	}
+
+	return writeLexiconFile(ctx, cmd, nsid, fpath, json.RawMessage(b))
+}

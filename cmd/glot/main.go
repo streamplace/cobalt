@@ -27,13 +27,6 @@ func run(args []string) error {
 		Name:    "glot",
 		Usage:   "AT Lexicon Tool",
 		Version: versioninfo.Short(),
-		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:    "log-level",
-				Usage:   "log verbosity level (eg: warn, info, debug)",
-				Sources: cli.EnvVars("GLOT_LOG_LEVEL", "GO_LOG_LEVEL", "LOG_LEVEL"),
-			},
-		},
 	}
 	app.Commands = []*cli.Command{
 		cmdLint,
@@ -41,6 +34,7 @@ func run(args []string) error {
 		cmdStatus,
 		cmdDiff,
 		cmdCompat,
+		cmdNew,
 	}
 	return app.Run(context.Background(), args)
 }
