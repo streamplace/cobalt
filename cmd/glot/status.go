@@ -141,7 +141,6 @@ func compareSchemas(ctx context.Context, cmd *cli.Command, comp func(ctx context
 			return err
 		}
 		localSchemas[nsid] = *rec
-		return nil
 	}
 
 	localGroups := map[string]bool{}
@@ -168,13 +167,20 @@ func compareSchemas(ctx context.Context, cmd *cli.Command, comp func(ctx context
 	}
 	sort.Strings(allNSID)
 
+	anyFailures := false
 	for _, k := range allNSID {
 		nsid := syntax.NSID(k)
 		if err := comp(ctx, cmd, nsid, localSchemas[nsid], remoteSchemas[nsid]); err != nil {
-			return err
+			if err != ErrLintFailures {
+				return err
+			}
+			anyFailures = true
 		}
 	}
 
+	if anyFailures {
+		return ErrLintFailures
+	}
 	return nil
 }
 
