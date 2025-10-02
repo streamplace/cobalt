@@ -26,9 +26,10 @@ var (
 )
 
 var cmdLint = &cli.Command{
-	Name:      "lint",
-	Usage:     "check schema style",
-	ArgsUsage: `<file-or-dir>*`,
+	Name:        "lint",
+	Usage:       "check schema syntax, best practices, and style",
+	Description: "Parses lexicon schemas (JSON files) from disk and checks various style and best practice rules. Summarizes status for each file.\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
+	ArgsUsage:   `<file-or-dir>*`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",

@@ -20,9 +20,10 @@ import (
 )
 
 var cmdPull = &cli.Command{
-	Name:      "pull",
-	Usage:     "fetch (or update) lexicon schemas to local directory",
-	ArgsUsage: `<nsid-pattern>+`,
+	Name:        "pull",
+	Usage:       "fetch (or update) lexicon schemas to local directory",
+	Description: "Resolves and downloads lexicons, and saves as JSON files in local directory.\nPatterns can be full NSIDs, or \"groups\" ending in '.' or '.*'. Does not recursively fetch sub-groups.\nUse 'status' command to check for missing or out-of-date lexicons which need fetching.",
+	ArgsUsage:   `<nsid-pattern>+`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",
@@ -42,7 +43,7 @@ var cmdPull = &cli.Command{
 
 func runPull(ctx context.Context, cmd *cli.Command) error {
 	if !cmd.Args().Present() {
-		return fmt.Errorf("no NSID patterns specified")
+		cli.ShowSubcommandHelpAndExit(cmd, 1)
 	}
 
 	for _, p := range cmd.Args().Slice() {

@@ -14,9 +14,10 @@ import (
 )
 
 var cmdUnpublish = &cli.Command{
-	Name:      "unpublish",
-	Usage:     "delete lexicon schema records from current account",
-	ArgsUsage: `<nsid>+`,
+	Name:        "unpublish",
+	Usage:       "delete lexicon schema records from current account",
+	Description: "Deletes published schema records from current AT account repository.\nDoes not delete local schema JSON files.",
+	ArgsUsage:   `<nsid>+`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "username",
@@ -35,6 +36,10 @@ var cmdUnpublish = &cli.Command{
 }
 
 func runUnpublish(ctx context.Context, cmd *cli.Command) error {
+
+	if cmd.Args().Len() == 0 {
+		cli.ShowSubcommandHelpAndExit(cmd, 1)
+	}
 
 	user := cmd.String("username")
 	pass := cmd.String("password")

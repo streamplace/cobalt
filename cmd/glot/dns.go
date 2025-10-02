@@ -17,9 +17,10 @@ import (
 )
 
 var cmdCheckDNS = &cli.Command{
-	Name:      "check-dns",
-	Usage:     "checks for any schemas missing DNS NSID resolution",
-	ArgsUsage: `<file-or-dir>*`,
+	Name:        "check-dns",
+	Usage:       "checks for any schemas missing DNS NSID resolution",
+	Description: "Checks DNS resolution status for all local lexicons. If un-resolvable NSID groups are discovered, prints instructions on how to configure DNS resolution.\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
+	ArgsUsage:   `<file-or-dir>*`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",

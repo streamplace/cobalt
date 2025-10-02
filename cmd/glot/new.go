@@ -26,9 +26,10 @@ var tmplQueryList string
 var tmplProcedure string
 
 var cmdNew = &cli.Command{
-	Name:  "new",
-	Usage: "create new lexicon schema from template",
-	//ArgsUsage: `<schema-type> <nsid>`,
+	Name:        "new",
+	Usage:       "create new lexicon schema from template",
+	ArgsUsage:   "<schema-type> <nsid>",
+	Description: "Instantiates new schemas (JSON files) from templates, with provided NSID substituted.",
 	Arguments: []cli.Argument{
 		&cli.StringArg{
 			Name: "schema-type",
@@ -63,6 +64,10 @@ func runNew(ctx context.Context, cmd *cli.Command) error {
 		fmt.Println("  query-list")
 		fmt.Println("  procedure")
 		return nil
+	}
+
+	if cmd.StringArg("nsid") == "" {
+		cli.ShowSubcommandHelpAndExit(cmd, 1)
 	}
 
 	nsid, err := syntax.ParseNSID(cmd.StringArg("nsid"))

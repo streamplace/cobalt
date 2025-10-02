@@ -24,9 +24,10 @@ func main() {
 func run(args []string) error {
 
 	app := cli.Command{
-		Name:    "glot",
-		Usage:   "AT Lexicon Tool",
-		Version: versioninfo.Short(),
+		Name:        "glot",
+		Usage:       "ATProto Lexicon Schema Tool",
+		Description: "Generic utility for working AT Lexicon schema files: fetching and updating existing public schemas; development and maintenance of new schemas; synchronization with the live network.\nFor more about AT Lexicon language see: https://atproto.com/specs/lexicon",
+		Version:     versioninfo.Short(),
 	}
 	app.Commands = []*cli.Command{
 		cmdLint,

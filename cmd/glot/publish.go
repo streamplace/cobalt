@@ -21,9 +21,10 @@ import (
 )
 
 var cmdPublish = &cli.Command{
-	Name:      "publish",
-	Usage:     "upload any new or updated lexicons",
-	ArgsUsage: `<file-or-dir>*`,
+	Name:        "publish",
+	Usage:       "upload any new or updated lexicons",
+	Description: "Publishes any new or updated local lexicons to the network, by creating schema records under the authenticated account.\nPublication requires a working AT network account, and appropriate DNS configuration. By default will only publish lexicons with DNS configured for the current account. See 'check-dns' command for configuration help, and '--skip-dns-check' to override.\nChecks schema status against live network and will not re-publish identical schemas, or update schemas by default (use '--update' to skip this check).\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
+	ArgsUsage:   `<file-or-dir>*`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",
@@ -44,9 +45,13 @@ var cmdPublish = &cli.Command{
 			Sources: cli.EnvVars("GLOT_PASSWORD", "ATP_PASSWORD", "PASSWORD"),
 		},
 		&cli.BoolFlag{
-			Name:    "force",
-			Aliases: []string{"f"},
-			Usage:   "skip NSID DNS resolution match requirement",
+			Name:  "skip-dns-check",
+			Usage: "skip NSID DNS resolution match requirement",
+		},
+		&cli.BoolFlag{
+			Name:    "update",
+			Aliases: []string{"u"},
+			Usage:   "update existing schema records",
 		},
 	},
 	Action: runPublish,
@@ -168,6 +173,10 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 
 		// skip if no change
 		if remoteJSON != nil {
+			if !cmd.Bool("update") {
+				fmt.Printf(" 🟠 %s\n", nsid)
+			}
+
 			local, err := data.UnmarshalJSON(localJSON)
 			if err != nil {
 				return err
@@ -183,7 +192,7 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 			}
 		}
 
-		if !cmd.Bool("force") {
+		if !cmd.Bool("skip-dns-check") {
 			g := nsidGroup(nsid)
 			did, ok := groupResolution[g]
 			if !ok || did != *c.AccountDID {
