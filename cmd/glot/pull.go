@@ -19,10 +19,6 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var (
-	schemaNSID = syntax.NSID("com.atproto.lexicon.schema")
-)
-
 var cmdPull = &cli.Command{
 	Name:      "pull",
 	Usage:     "fetch (or update) lexicon schemas to local directory",
@@ -42,21 +38,6 @@ var cmdPull = &cli.Command{
 		// TODO: output-dir (instead of auto)
 	},
 	Action: runPull,
-}
-
-// Checks if a string is a valid NSID group pattern, which is a partial NSID ending in '.' or '.*'
-func ParseNSIDGroup(raw string) (string, error) {
-	if strings.HasSuffix(raw, ".*") {
-		raw = raw[:len(raw)-1]
-	}
-	if !strings.HasSuffix(raw, ".") {
-		return "", fmt.Errorf("not an NSID group pattern")
-	}
-	_, err := syntax.ParseNSID(raw + "name")
-	if err != nil {
-		return "", fmt.Errorf("not an NSID group pattern")
-	}
-	return raw, nil
 }
 
 func runPull(ctx context.Context, cmd *cli.Command) error {
@@ -83,12 +64,6 @@ func runPull(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 	return nil
-}
-
-func pathForNSID(cmd *cli.Command, nsid syntax.NSID) string {
-	base := cmd.String("lexicons-dir")
-	sub := strings.ReplaceAll(nsid.String(), ".", "/")
-	return path.Join(base, sub+".json")
 }
 
 func pullLexicon(ctx context.Context, cmd *cli.Command, nsid syntax.NSID) error {
@@ -166,7 +141,7 @@ func pullLexiconGroup(ctx context.Context, cmd *cli.Command, group string) error
 	cursor := ""
 	for {
 		// collection string, cursor string, limit int64, repo string, reverse bool
-		resp, err := agnostic.RepoListRecords(ctx, c, "com.atproto.lexicon.schema", cursor, 100, ident.DID.String(), false)
+		resp, err := agnostic.RepoListRecords(ctx, c, schemaNSID.String(), cursor, 100, ident.DID.String(), false)
 		if err != nil {
 			return err
 		}

@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
-	"strings"
 
 	"github.com/bluesky-social/indigo/api/agnostic"
 	"github.com/bluesky-social/indigo/atproto/client"
@@ -20,15 +19,6 @@ import (
 
 	"github.com/urfave/cli/v3"
 )
-
-/*
-publish behavior:
-- credentials are required
-- load all relevant schemas
-- filter no-change schemas
-- optionally filter schemas where group DNS is not current account (control w/ arg)
-- publish remaining schemas
-*/
 
 var cmdPublish = &cli.Command{
 	Name:      "publish",
@@ -53,15 +43,27 @@ var cmdPublish = &cli.Command{
 			Usage:   "account password (app password) for login",
 			Sources: cli.EnvVars("GLOT_PASSWORD", "ATP_PASSWORD", "PASSWORD"),
 		},
+		&cli.BoolFlag{
+			Name:    "force",
+			Aliases: []string{"f"},
+			Usage:   "skip NSID DNS resolution match requirement",
+		},
 	},
 	Action: runPublish,
 }
 
+/*
+publish behavior:
+- credentials are required
+- load all relevant schemas
+- filter no-change schemas
+- optionally filter schemas where group DNS is not current account (control w/ arg)
+- publish remaining schemas
+*/
 func runPublish(ctx context.Context, cmd *cli.Command) error {
 
 	user := cmd.String("username")
 	pass := cmd.String("password")
-
 	if user == "" || pass == "" {
 		return fmt.Errorf("requires account credentials")
 	}
@@ -69,11 +71,15 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("invalid AT account identifier %s: %w", user, err)
 	}
+
 	cdir := identity.DefaultDirectory()
 	// TODO: could defer actual login until later?
 	c, err := client.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
 	if err != nil {
 		return nil
+	}
+	if c.AccountDID == nil {
+		return fmt.Errorf("require API client to have DID configured")
 	}
 
 	paths := cmd.Args().Slice()
@@ -120,8 +126,7 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 	localGroups := map[string]bool{}
 	allNSIDMap := map[syntax.NSID]bool{}
 	for k := range localSchemas {
-		parts := strings.Split(string(k), ".")
-		g := strings.Join(parts[0:len(parts)-1], ".") + "."
+		g := nsidGroup(k)
 		localGroups[g] = true
 		allNSIDMap[k] = true
 	}
@@ -161,28 +166,39 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 			continue
 		}
 
-		if remoteJSON == nil {
-			if err := publishSchema(ctx, c, nsid, localJSON); err != nil {
+		// skip if no change
+		if remoteJSON != nil {
+			local, err := data.UnmarshalJSON(localJSON)
+			if err != nil {
 				return err
 			}
-			continue
+			remote, err := data.UnmarshalJSON(remoteJSON)
+			if err != nil {
+				return err
+			}
+			delete(local, "$type")
+			delete(remote, "$type")
+			if reflect.DeepEqual(local, remote) {
+				continue
+			}
 		}
 
-		local, err := data.UnmarshalJSON(localJSON)
-		if err != nil {
-			return err
-		}
-		remote, err := data.UnmarshalJSON(remoteJSON)
-		if err != nil {
-			return err
-		}
-		delete(local, "$type")
-		delete(remote, "$type")
-		if !reflect.DeepEqual(local, remote) {
-			if err := publishSchema(ctx, c, nsid, localJSON); err != nil {
-				return err
+		if !cmd.Bool("force") {
+			g := nsidGroup(nsid)
+			did, ok := groupResolution[g]
+			if !ok || did != *c.AccountDID {
+				fmt.Printf(" ⭕ %s\n", nsid)
+				continue
 			}
-			continue
+		}
+
+		if err := publishSchema(ctx, c, nsid, localJSON); err != nil {
+			return err
+		}
+		if remoteJSON == nil {
+			fmt.Printf(" 🟢 %s\n", nsid)
+		} else {
+			fmt.Printf(" 🟣 %s\n", nsid)
 		}
 	}
 
@@ -197,11 +213,8 @@ func publishSchema(ctx context.Context, c *client.APIClient, nsid syntax.NSID, s
 	}
 	d["$type"] = schemaNSID
 
-	if c.AccountDID == nil {
-		return fmt.Errorf("require API client to have DID configured")
-	}
 	_, err = agnostic.RepoPutRecord(ctx, c, &agnostic.RepoPutRecord_Input{
-		Collection: "com.atproto.lexicon.schema",
+		Collection: schemaNSID.String(),
 		Repo:       c.AccountDID.String(),
 		Record:     d,
 		Rkey:       nsid.String(),
@@ -209,7 +222,6 @@ func publishSchema(ctx context.Context, c *client.APIClient, nsid syntax.NSID, s
 	if err != nil {
 		return err
 	}
-	fmt.Printf(" 🟣 %s\n", nsid)
 
 	return nil
 }

@@ -146,8 +146,7 @@ func compareSchemas(ctx context.Context, cmd *cli.Command, comp func(ctx context
 	localGroups := map[string]bool{}
 	allNSIDMap := map[syntax.NSID]bool{}
 	for k := range localSchemas {
-		parts := strings.Split(string(k), ".")
-		g := strings.Join(parts[0:len(parts)-1], ".") + "."
+		g := nsidGroup(k)
 		localGroups[g] = true
 		allNSIDMap[k] = true
 	}
@@ -205,7 +204,7 @@ func fetchLexiconGroup(ctx context.Context, cmd *cli.Command, group string, remo
 	cursor := ""
 	for {
 		// collection string, cursor string, limit int64, repo string, reverse bool
-		resp, err := agnostic.RepoListRecords(ctx, c, "com.atproto.lexicon.schema", cursor, 100, ident.DID.String(), false)
+		resp, err := agnostic.RepoListRecords(ctx, c, schemaNSID.String(), cursor, 100, ident.DID.String(), false)
 		if err != nil {
 			return err
 		}
