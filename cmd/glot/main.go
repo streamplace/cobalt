@@ -35,6 +35,7 @@ func run(args []string) error {
 		cmdDiff,
 		cmdCompat,
 		cmdNew,
+		cmdPublish,
 	}
 	return app.Run(context.Background(), args)
 }
