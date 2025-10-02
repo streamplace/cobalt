@@ -23,7 +23,7 @@ import (
 var cmdPublish = &cli.Command{
 	Name:        "publish",
 	Usage:       "upload any new or updated lexicons",
-	Description: "Publishes any new or updated local lexicons to the network, by creating schema records under the authenticated account.\nPublication requires a working AT network account, and appropriate DNS configuration. By default will only publish lexicons with DNS configured for the current account. See 'check-dns' command for configuration help, and '--skip-dns-check' to override.\nChecks schema status against live network and will not re-publish identical schemas, or update schemas by default (use '--update' to skip this check).\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
+	Description: "Publishes any new or updated local lexicons to the network, by creating schema records under the authenticated account.\nPublication requires a working AT network account, and appropriate DNS configuration. By default will only publish lexicons with DNS configured for the current account. See 'check-dns' command for configuration help, and '--skip-dns-check' to override (note that this can clobber any existing records).\nChecks schema status against live network and will not re-publish identical schemas, or update schemas by default (use '--update' to skip this check).\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
 	ArgsUsage:   `<file-or-dir>*`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
@@ -34,7 +34,6 @@ var cmdPublish = &cli.Command{
 		},
 		&cli.StringFlag{
 			Name:    "username",
-			Aliases: []string{"u"},
 			Usage:   "account identifier (handle or DID) for login",
 			Sources: cli.EnvVars("GLOT_USERNAME", "ATP_USERNAME"),
 		},
@@ -175,6 +174,7 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 		if remoteJSON != nil {
 			if !cmd.Bool("update") {
 				fmt.Printf(" 🟠 %s\n", nsid)
+				continue
 			}
 
 			local, err := data.UnmarshalJSON(localJSON)

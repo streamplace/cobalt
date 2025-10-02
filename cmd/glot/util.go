@@ -36,6 +36,12 @@ func ParseNSIDGroup(raw string) (string, error) {
 }
 
 func pathForNSID(cmd *cli.Command, nsid syntax.NSID) string {
+
+	odir := cmd.String("output-dir")
+	if odir != "" {
+		return path.Join(odir, nsid.Name()+".json")
+	}
+
 	base := cmd.String("lexicons-dir")
 	sub := strings.ReplaceAll(nsid.String(), ".", "/")
 	return path.Join(base, sub+".json")

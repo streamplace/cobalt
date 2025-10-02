@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path"
-	"strings"
 
 	"github.com/bluesky-social/indigo/api/agnostic"
 	"github.com/bluesky-social/indigo/atproto/client"
@@ -36,7 +35,13 @@ var cmdPull = &cli.Command{
 			Aliases: []string{"u"},
 			Usage:   "overwrite any existing local files",
 		},
-		// TODO: output-dir (instead of auto)
+		&cli.StringFlag{
+			Name:    "output-dir",
+			Aliases: []string{"o"},
+			Value:   "./lexicons/",
+			Usage:   "write schema files to specific directory",
+			Sources: cli.EnvVars("LEXICONS_DIR"),
+		},
 	},
 	Action: runPull,
 }
@@ -156,7 +161,7 @@ func pullLexiconGroup(ctx context.Context, cmd *cli.Command, group string) error
 				slog.Warn("ignoring invalid schema NSID", "did", ident.DID, "rkey", aturi.RecordKey())
 				continue
 			}
-			if !strings.HasPrefix(nsid.String(), group) {
+			if nsidGroup(nsid) != group {
 				// ignoring other NSIDs
 				continue
 			}

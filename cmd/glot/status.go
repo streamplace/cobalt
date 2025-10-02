@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
-	"strings"
 
 	"github.com/bluesky-social/indigo/api/agnostic"
 	"github.com/bluesky-social/indigo/atproto/client"
@@ -193,7 +192,7 @@ func fetchLexiconGroup(ctx context.Context, cmd *cli.Command, group string, remo
 	did, err := dir.ResolveNSID(ctx, syntax.NSID(group+"name"))
 	if err != nil {
 		// if NSID isn't registered, just skip comparison
-		slog.Warn("skipping NSID pattern which did not resolve", "group", group)
+		slog.Debug("skipping NSID pattern which did not resolve", "group", group)
 		return nil
 	}
 	ident, err := dir.LookupDID(ctx, did)
@@ -219,7 +218,7 @@ func fetchLexiconGroup(ctx context.Context, cmd *cli.Command, group string, remo
 				slog.Warn("ignoring invalid schema NSID", "did", ident.DID, "rkey", aturi.RecordKey())
 				continue
 			}
-			if !strings.HasPrefix(nsid.String(), group) {
+			if nsidGroup(nsid) != group {
 				// ignoring other NSIDs
 				continue
 			}
