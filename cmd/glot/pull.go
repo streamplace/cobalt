@@ -11,6 +11,7 @@ import (
 	"github.com/bluesky-social/indigo/api/agnostic"
 	"github.com/bluesky-social/indigo/atproto/client"
 	"github.com/bluesky-social/indigo/atproto/identity"
+	"github.com/bluesky-social/indigo/atproto/data"
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 	"tangled.sh/bnewbold.net/cobalt/atproto/netclient"
@@ -38,7 +39,6 @@ var cmdPull = &cli.Command{
 		&cli.StringFlag{
 			Name:    "output-dir",
 			Aliases: []string{"o"},
-			Value:   "./lexicons/",
 			Usage:   "write schema files to specific directory",
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
@@ -78,7 +78,8 @@ func pullLexicon(ctx context.Context, cmd *cli.Command, nsid syntax.NSID) error 
 	if !cmd.Bool("update") {
 		_, err := os.Stat(fpath)
 		if err == nil {
-			return fmt.Errorf("output file already exists: %s", fpath)
+			fmt.Printf(" 🟣 %s\n", nsid)
+			return nil
 		}
 	}
 
@@ -95,9 +96,13 @@ func pullLexicon(ctx context.Context, cmd *cli.Command, nsid syntax.NSID) error 
 	if err != nil {
 		return err
 	}
-	slog.Info("fetched NSID schema record", "nsid", nsid, "cid", cid)
+	slog.Debug("fetched NSID schema record", "nsid", nsid, "cid", cid)
 
-	return writeLexiconFile(ctx, cmd, nsid, fpath, rec)
+	if err := writeLexiconFile(ctx, cmd, nsid, fpath, rec); err != nil {
+		return err
+	}
+	fmt.Printf(" 🟢 %s\n", nsid)
+	return nil
 }
 
 func writeLexiconFile(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, fpath string, rec json.RawMessage) error {
@@ -116,7 +121,14 @@ func writeLexiconFile(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, f
 		return err
 	}
 
-	b, err := json.MarshalIndent(rec, "", "  ")
+	// remove $type (from record)
+	d, err := data.UnmarshalJSON(rec)
+	if err != nil {
+		return err
+	}
+	delete(d, "$type")
+
+	b, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -126,7 +138,7 @@ func writeLexiconFile(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, f
 		return err
 	}
 
-	slog.Info("wrote NSID schema record to disk", "nsid", nsid, "path", fpath)
+	slog.Debug("wrote NSID schema record to disk", "nsid", nsid, "path", fpath)
 	return nil
 }
 
@@ -173,12 +185,14 @@ func pullLexiconGroup(ctx context.Context, cmd *cli.Command, group string) error
 			if !cmd.Bool("update") {
 				_, err := os.Stat(fpath)
 				if err == nil {
-					return fmt.Errorf("output file already exists: %s", fpath)
+					fmt.Printf(" 🟣 %s\n", nsid)
+					continue
 				}
 			}
 			if err := writeLexiconFile(ctx, cmd, nsid, fpath, *rec.Value); err != nil {
 				return nil
 			}
+			fmt.Printf(" 🟢 %s\n", nsid)
 		}
 		if resp.Cursor != nil && *resp.Cursor != "" {
 			cursor = *resp.Cursor
