@@ -5,7 +5,6 @@ go 1.24.0
 require (
 	github.com/bluesky-social/indigo v0.0.0-20251009212240-20524de167fe
 	github.com/bluesky-social/jetstream v0.0.0-20250414024304-d17bd81a945e
-	github.com/carlmjohnson/versioninfo v0.22.5
 	github.com/earthboundkid/versioninfo/v2 v2.24.1
 	github.com/flosch/pongo2/v6 v6.0.0
 	github.com/hashicorp/golang-lru/v2 v2.0.7
@@ -27,6 +26,7 @@ require (
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
+	github.com/carlmjohnson/versioninfo v0.22.5 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cpuguy83/go-md2man/v2 v2.0.7 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
