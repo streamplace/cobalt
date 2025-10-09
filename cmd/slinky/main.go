@@ -9,8 +9,8 @@ import (
 	"sync"
 
 	comatproto "github.com/bluesky-social/indigo/api/atproto"
-	"github.com/bluesky-social/indigo/atproto/client"
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atclient"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/repo"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 	"tangled.sh/bnewbold.net/cobalt/atproto/netclient"
@@ -228,7 +228,7 @@ func runDumpCollection(ctx context.Context, cmd *cli.Command) error {
 						return err
 					}
 
-					recVal, err := data.UnmarshalCBOR(recBytes)
+					recVal, err := atdata.UnmarshalCBOR(recBytes)
 					if err != nil {
 						return err
 					}

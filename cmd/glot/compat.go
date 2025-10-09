@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"sort"
 
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 
@@ -45,11 +45,11 @@ func compatCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, loca
 		return nil
 	}
 
-	localData, err := data.UnmarshalJSON(localJSON)
+	localData, err := atdata.UnmarshalJSON(localJSON)
 	if err != nil {
 		return err
 	}
-	remoteData, err := data.UnmarshalJSON(remoteJSON)
+	remoteData, err := atdata.UnmarshalJSON(remoteJSON)
 	if err != nil {
 		return err
 	}

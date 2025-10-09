@@ -9,9 +9,9 @@ import (
 	"path"
 
 	"github.com/bluesky-social/indigo/api/agnostic"
-	"github.com/bluesky-social/indigo/atproto/client"
+	"github.com/bluesky-social/indigo/atproto/atclient"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/identity"
-	"github.com/bluesky-social/indigo/atproto/data"
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 	"tangled.sh/bnewbold.net/cobalt/atproto/netclient"
@@ -122,7 +122,7 @@ func writeLexiconFile(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, f
 	}
 
 	// remove $type (from record)
-	d, err := data.UnmarshalJSON(rec)
+	d, err := atdata.UnmarshalJSON(rec)
 	if err != nil {
 		return err
 	}

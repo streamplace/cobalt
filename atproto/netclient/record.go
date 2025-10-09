@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/repo"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 )
@@ -125,7 +125,7 @@ func (nc *NetClient) GetRecord(ctx context.Context, did syntax.DID, collection s
 	// TODO: `GetRecordBytes` does not currently verify record CID, but unpacking CAR file should have done that? but need to confirm CAR implementation does this
 
 	// check that record CBOR is valid, even if we don't return it
-	rdata, err := data.UnmarshalCBOR(rbytes)
+	rdata, err := atdata.UnmarshalCBOR(rbytes)
 	if err != nil {
 		return "", fmt.Errorf("failed to parse record CBOR (%s): %w", did, err)
 	}

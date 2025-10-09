@@ -5,14 +5,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/bluesky-social/indigo/atproto/client"
+	"github.com/bluesky-social/indigo/atproto/atclient"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 )
 
 func ExamplePDSClient_CreateRecord() {
 	ctx := context.Background()
 	pc := PDSClient{
-		APIClient:  client.NewAPIClient("https://pds.example.com"),
+		APIClient:  atclient.NewAPIClient("https://pds.example.com"),
 		AccountDID: syntax.DID("did:web:example.com"),
 	}
 
@@ -31,7 +31,7 @@ func ExamplePDSClient_CreateRecord() {
 func ExamplePDSClient_UploadBlob() {
 	ctx := context.Background()
 	pc := PDSClient{
-		APIClient:  client.NewAPIClient("https://pds.example.com"),
+		APIClient:  atclient.NewAPIClient("https://pds.example.com"),
 		AccountDID: syntax.DID("did:web:example.com"),
 	}
 

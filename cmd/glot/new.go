@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 
 	"github.com/urfave/cli/v3"
@@ -91,7 +91,7 @@ func runNew(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("unknown schema template: %s", schemaType)
 	}
 
-	d, err := data.UnmarshalJSON(orig)
+	d, err := atdata.UnmarshalJSON(orig)
 	if err != nil {
 		fmt.Println(orig)
 		fmt.Println(tmplRecord)

@@ -12,8 +12,8 @@ import (
 	"sort"
 
 	"github.com/bluesky-social/indigo/api/agnostic"
-	"github.com/bluesky-social/indigo/atproto/client"
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atclient"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/identity"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 
@@ -177,11 +177,11 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 				continue
 			}
 
-			local, err := data.UnmarshalJSON(localJSON)
+			local, err := atdata.UnmarshalJSON(localJSON)
 			if err != nil {
 				return err
 			}
-			remote, err := data.UnmarshalJSON(remoteJSON)
+			remote, err := atdata.UnmarshalJSON(remoteJSON)
 			if err != nil {
 				return err
 			}
@@ -216,7 +216,7 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 
 func publishSchema(ctx context.Context, c *client.APIClient, nsid syntax.NSID, schemaJSON json.RawMessage) error {
 
-	d, err := data.UnmarshalJSON(schemaJSON)
+	d, err := atdata.UnmarshalJSON(schemaJSON)
 	if err != nil {
 		return err
 	}

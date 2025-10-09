@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 
@@ -48,11 +48,11 @@ func loadSchema(ctx context.Context, db *gorm.DB, raw json.RawMessage) error {
 	}
 
 	// compute CID
-	rec, err := data.UnmarshalJSON(raw)
+	rec, err := atdata.UnmarshalJSON(raw)
 	if err != nil {
 		return err
 	}
-	cbytes, err := data.MarshalCBOR(rec)
+	cbytes, err := atdata.MarshalCBOR(rec)
 	if err != nil {
 		return err
 	}

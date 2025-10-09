@@ -13,8 +13,8 @@ import (
 	"sort"
 
 	"github.com/bluesky-social/indigo/api/agnostic"
-	"github.com/bluesky-social/indigo/atproto/client"
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atclient"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/identity"
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
@@ -83,11 +83,11 @@ func statusCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, loca
 		return nil
 	}
 
-	local, err := data.UnmarshalJSON(localJSON)
+	local, err := atdata.UnmarshalJSON(localJSON)
 	if err != nil {
 		return err
 	}
-	remote, err := data.UnmarshalJSON(remoteJSON)
+	remote, err := atdata.UnmarshalJSON(remoteJSON)
 	if err != nil {
 		return err
 	}

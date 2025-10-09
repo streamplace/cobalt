@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 
 	"github.com/urfave/cli/v3"
@@ -40,11 +40,11 @@ func diffCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJ
 		return nil
 	}
 
-	local, err := data.UnmarshalJSON(localJSON)
+	local, err := atdata.UnmarshalJSON(localJSON)
 	if err != nil {
 		return err
 	}
-	remote, err := data.UnmarshalJSON(remoteJSON)
+	remote, err := atdata.UnmarshalJSON(remoteJSON)
 	if err != nil {
 		return err
 	}

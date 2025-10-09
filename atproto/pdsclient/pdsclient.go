@@ -7,8 +7,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/bluesky-social/indigo/atproto/client"
-	"github.com/bluesky-social/indigo/atproto/data"
+	"github.com/bluesky-social/indigo/atproto/atclient"
+	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/syntax"
 )
 
@@ -57,10 +57,10 @@ func (pc *PDSClient) CreateRecord(ctx context.Context, collection syntax.NSID, r
 // TODO: ApplyWrites (?)
 
 type uploadBlobResp struct {
-	Blob data.Blob `json:"blob"`
+	Blob atdata.Blob `json:"blob"`
 }
 
-func (pc *PDSClient) UploadBlob(ctx context.Context, mimeType string, input io.Reader) (*data.Blob, error) {
+func (pc *PDSClient) UploadBlob(ctx context.Context, mimeType string, input io.Reader) (*atdata.Blob, error) {
 
 	endpoint := syntax.NSID("com.atproto.repo.uploadBlob")
 	req := client.NewAPIRequest(http.MethodPost, endpoint, input)
