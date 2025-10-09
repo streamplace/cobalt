@@ -53,7 +53,7 @@ func runUnpublish(ctx context.Context, cmd *cli.Command) error {
 
 	cdir := identity.DefaultDirectory()
 	// TODO: could defer actual login until later?
-	c, err := client.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
+	c, err := atclient.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
 	if err != nil {
 		return nil
 	}
@@ -83,7 +83,7 @@ func runUnpublish(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-func unpublishSchema(ctx context.Context, c *client.APIClient, nsid syntax.NSID) error {
+func unpublishSchema(ctx context.Context, c *atclient.APIClient, nsid syntax.NSID) error {
 
 	resp, err := comatproto.RepoDeleteRecord(ctx, c, &comatproto.RepoDeleteRecord_Input{
 		Collection: schemaNSID.String(),

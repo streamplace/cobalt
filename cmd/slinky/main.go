@@ -80,7 +80,7 @@ func enumerateAccounts(cmd *cli.Command, collection syntax.NSID, tasks chan synt
 	slog.Info("enumerating accounts", "collection", collection)
 	defer close(tasks)
 
-	c := client.NewAPIClient(cmd.String("relay-host"))
+	c := atclient.NewAPIClient(cmd.String("relay-host"))
 	c.Headers.Set("User-Agent", userAgent())
 	// TODO: robust HTTP client (retries, longer timeout)
 

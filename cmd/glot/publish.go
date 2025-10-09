@@ -78,7 +78,7 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 
 	cdir := identity.DefaultDirectory()
 	// TODO: could defer actual login until later?
-	c, err := client.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
+	c, err := atclient.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
 	if err != nil {
 		return nil
 	}
@@ -214,7 +214,7 @@ func runPublish(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-func publishSchema(ctx context.Context, c *client.APIClient, nsid syntax.NSID, schemaJSON json.RawMessage) error {
+func publishSchema(ctx context.Context, c *atclient.APIClient, nsid syntax.NSID, schemaJSON json.RawMessage) error {
 
 	d, err := atdata.UnmarshalJSON(schemaJSON)
 	if err != nil {

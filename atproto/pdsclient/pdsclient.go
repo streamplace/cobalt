@@ -13,7 +13,7 @@ import (
 )
 
 type PDSClient struct {
-	*client.APIClient
+	*atclient.APIClient
 
 	AccountDID syntax.DID
 }
@@ -63,7 +63,7 @@ type uploadBlobResp struct {
 func (pc *PDSClient) UploadBlob(ctx context.Context, mimeType string, input io.Reader) (*atdata.Blob, error) {
 
 	endpoint := syntax.NSID("com.atproto.repo.uploadBlob")
-	req := client.NewAPIRequest(http.MethodPost, endpoint, input)
+	req := atclient.NewAPIRequest(http.MethodPost, endpoint, input)
 	req.Headers.Set("Accept", "application/json")
 	req.Headers.Set("Content-Type", mimeType)
 
@@ -74,9 +74,9 @@ func (pc *PDSClient) UploadBlob(ctx context.Context, mimeType string, input io.R
 	defer resp.Body.Close()
 
 	if !(resp.StatusCode >= 200 && resp.StatusCode < 300) {
-		var eb client.ErrorBody
+		var eb atclient.ErrorBody
 		if err := json.NewDecoder(resp.Body).Decode(&eb); err != nil {
-			return nil, &client.APIError{StatusCode: resp.StatusCode}
+			return nil, &atclient.APIError{StatusCode: resp.StatusCode}
 		}
 		return nil, eb.APIError(resp.StatusCode)
 	}

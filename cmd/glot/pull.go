@@ -154,7 +154,7 @@ func pullLexiconGroup(ctx context.Context, cmd *cli.Command, group string) error
 	if err != nil {
 		return err
 	}
-	c := client.NewAPIClient(ident.PDSEndpoint())
+	c := atclient.NewAPIClient(ident.PDSEndpoint())
 
 	cursor := ""
 	for {
