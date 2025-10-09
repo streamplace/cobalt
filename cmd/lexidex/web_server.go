@@ -19,7 +19,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	slogecho "github.com/samber/slog-echo"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -35,11 +35,11 @@ type WebServer struct {
 	jetstreamHost string
 }
 
-func NewWebServer(cctx *cli.Context) (*WebServer, error) {
-	debug := cctx.Bool("debug")
-	httpAddress := cctx.String("bind")
-	jetstreamHost := cctx.String("jetstream-host")
-	db, err := gorm.Open(sqlite.Open(cctx.String("sqlite-path")))
+func NewWebServer(ctx context.Context, cmd *cli.Command) (*WebServer, error) {
+	debug := cmd.Bool("debug")
+	httpAddress := cmd.String("bind")
+	jetstreamHost := cmd.String("jetstream-host")
+	db, err := gorm.Open(sqlite.Open(cmd.String("sqlite-path")))
 	if err != nil {
 		return nil, fmt.Errorf("failed to open db: %w", err)
 	}

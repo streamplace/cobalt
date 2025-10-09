@@ -21,7 +21,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	slogecho "github.com/samber/slog-echo"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 //go:embed static/*
@@ -35,10 +35,10 @@ type Server struct {
 	defaultHandle syntax.Handle
 }
 
-func serve(cctx *cli.Context) error {
-	debug := cctx.Bool("debug")
-	httpAddress := cctx.String("bind")
-	appviewHost := cctx.String("appview-host")
+func serve(ctx context.Context, cmd *cli.Command) error {
+	debug := cmd.Bool("debug")
+	httpAddress := cmd.String("bind")
+	appviewHost := cmd.String("appview-host")
 
 	dh, err := syntax.ParseHandle("atproto.com")
 	if err != nil {

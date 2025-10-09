@@ -1,16 +1,18 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
+	_ "github.com/joho/godotenv/autoload"
+
 	"github.com/bluesky-social/indigo/atproto/syntax"
 	"github.com/hashicorp/golang-lru/v2/expirable"
-	_ "github.com/joho/godotenv/autoload"
-	cli "github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 func main() {
@@ -22,7 +24,7 @@ func main() {
 
 func run(args []string) error {
 
-	app := cli.App{
+	app := cli.Command{
 		Name:  "handlr",
 		Usage: "atproto handle DNS TXT proxy demon",
 	}
@@ -32,30 +34,30 @@ func run(args []string) error {
 			Name:    "bind",
 			Usage:   "local UDP IP and port to listen on. note that DNS port 53 requires superuser on most systems",
 			Value:   ":5333",
-			EnvVars: []string{"HANDLR_BIND"},
+			Sources: cli.EnvVars("HANDLR_BIND"),
 		},
 		&cli.StringFlag{
 			Name:    "backend-host",
 			Usage:   "HTTP method, hostname, and port of backend resolution service",
 			Value:   "http://localhost:5000",
-			EnvVars: []string{"HANDLR_BACKEND_HOST"},
+			Sources: cli.EnvVars("HANDLR_BACKEND_HOST"),
 		},
 		&cli.StringFlag{
 			Name:    "domain-suffix",
 			Usage:   "domain suffix to filter handles (don't include trailing period)",
-			EnvVars: []string{"HANDLR_DOMAIN_SUFFIX"},
+			Sources: cli.EnvVars("HANDLR_DOMAIN_SUFFIX"),
 		},
 		&cli.IntFlag{
 			Name:    "ttl",
 			Usage:   "TTL for both DNS TXT responses, and internal caching",
 			Value:   5 * 60,
-			EnvVars: []string{"HANDLR_TTL"},
+			Sources: cli.EnvVars("HANDLR_TTL"),
 		},
 		&cli.StringFlag{
 			Name:    "log-level",
 			Usage:   "log level (debug, info, warn, error)",
 			Value:   "info",
-			EnvVars: []string{"HANDLR_LOG_LEVEL", "LOG_LEVEL"},
+			Sources: cli.EnvVars("HANDLR_LOG_LEVEL", "LOG_LEVEL"),
 		},
 	}
 	app.Commands = []*cli.Command{
@@ -66,13 +68,13 @@ func run(args []string) error {
 			Flags:  flags,
 		},
 	}
-	return app.Run(args)
+	return app.Run(context.Background(), args)
 }
 
-func runServe(cctx *cli.Context) error {
+func runServe(ctx context.Context, cmd *cli.Command) error {
 
 	logLevel := slog.LevelInfo
-	switch strings.ToLower(cctx.String("log-level")) {
+	switch strings.ToLower(cmd.String("log-level")) {
 	case "debug":
 		logLevel = slog.LevelDebug
 	case "info":
@@ -90,17 +92,17 @@ func runServe(cctx *cli.Context) error {
 
 	// set a minimum for the internal cache
 	var cache *expirable.LRU[syntax.Handle, syntax.DID]
-	ttl := cctx.Int("ttl")
+	ttl := cmd.Int("ttl")
 	if ttl != 0 {
 		cache = expirable.NewLRU[syntax.Handle, syntax.DID](10_000, nil, time.Second*time.Duration(ttl))
 	}
 	client := http.Client{Timeout: time.Second * 5}
 	hr := HTTPResolver{
 		client:      &client,
-		backendHost: cctx.String("backend-host"),
-		suffix:      cctx.String("domain-suffix"),
-		ttl:         cctx.Int("ttl"),
+		backendHost: cmd.String("backend-host"),
+		suffix:      cmd.String("domain-suffix"),
+		ttl:         cmd.Int("ttl"),
 		cache:       cache,
 	}
-	return hr.Run(cctx.String("bind"))
+	return hr.Run(cmd.String("bind"))
 }

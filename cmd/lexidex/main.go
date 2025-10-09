@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -10,7 +11,7 @@ import (
 	"github.com/bluesky-social/indigo/atproto/syntax"
 
 	"github.com/earthboundkid/versioninfo/v2"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -28,7 +29,7 @@ func main() {
 
 func run(args []string) error {
 
-	app := cli.App{
+	app := cli.Command{
 		Name:  "lexidex",
 		Usage: "atproto Lexicon index and schema browser",
 		Flags: []cli.Flag{
@@ -36,13 +37,13 @@ func run(args []string) error {
 				Name:    "sqlite-path",
 				Usage:   "Database file path",
 				Value:   "./lexidex.sqlite",
-				EnvVars: []string{"LEXIDEX_SQLITE_PATH"},
+				Sources: cli.EnvVars("LEXIDEX_SQLITE_PATH"),
 			},
 			&cli.StringFlag{
 				Name:    "jetstream-host",
 				Usage:   "URL (scheme, host, path) to jetstream host for firehose consumption",
 				Value:   "wss://jetstream2.us-west.bsky.network/subscribe",
-				EnvVars: []string{"LEXIDEX_JETSTREAM_HOST"},
+				Sources: cli.EnvVars("LEXIDEX_JETSTREAM_HOST"),
 			},
 		},
 	}
@@ -58,7 +59,7 @@ func run(args []string) error {
 					Usage:    "Specify the local IP/port to bind to",
 					Required: false,
 					Value:    ":8500",
-					EnvVars:  []string{"LEXIDEX_BIND"},
+					Sources:  cli.EnvVars("LEXIDEX_BIND"),
 				},
 			},
 		},
@@ -75,18 +76,18 @@ func run(args []string) error {
 		&cli.Command{
 			Name:  "version",
 			Usage: "print version",
-			Action: func(cctx *cli.Context) error {
+			Action: func(ctx context.Context, cmd *cli.Command) error {
 				fmt.Println(version)
 				return nil
 			},
 		},
 	}
 
-	return app.Run(args)
+	return app.Run(context.Background(), args)
 }
 
-func runServe(cctx *cli.Context) error {
-	srv, err := NewWebServer(cctx)
+func runServe(ctx context.Context, cmd *cli.Command) error {
+	srv, err := NewWebServer(ctx, cmd)
 	if err != nil {
 		return err
 	}
@@ -97,10 +98,9 @@ func runServe(cctx *cli.Context) error {
 	return srv.RunSignalHandler()
 }
 
-func runCrawl(cctx *cli.Context) error {
-	ctx := cctx.Context
+func runCrawl(ctx context.Context, cmd *cli.Command) error {
 
-	s := cctx.Args().First()
+	s := cmd.Args().First()
 	if s == "" {
 		return fmt.Errorf("need to provide Lexicon NSID as an argument")
 	}
@@ -109,7 +109,7 @@ func runCrawl(cctx *cli.Context) error {
 		return err
 	}
 
-	db, err := gorm.Open(sqlite.Open(cctx.String("sqlite-path")))
+	db, err := gorm.Open(sqlite.Open(cmd.String("sqlite-path")))
 	if err != nil {
 		return fmt.Errorf("failed to open db: %w", err)
 	}
@@ -118,15 +118,14 @@ func runCrawl(cctx *cli.Context) error {
 	return CrawlLexicon(ctx, db, nsid, "cli")
 }
 
-func runLoadDir(cctx *cli.Context) error {
-	ctx := cctx.Context
+func runLoadDir(ctx context.Context, cmd *cli.Command) error {
 
-	p := cctx.Args().First()
+	p := cmd.Args().First()
 	if p == "" {
 		return fmt.Errorf("need to provide directory path as an argument")
 	}
 
-	db, err := gorm.Open(sqlite.Open(cctx.String("sqlite-path")))
+	db, err := gorm.Open(sqlite.Open(cmd.String("sqlite-path")))
 	if err != nil {
 		return fmt.Errorf("failed to open db: %w", err)
 	}

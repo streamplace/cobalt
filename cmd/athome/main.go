@@ -1,14 +1,15 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	slogging "log/slog"
 	"os"
 
-	"github.com/earthboundkid/versioninfo/v2"
-	"github.com/urfave/cli/v2"
-
 	_ "github.com/joho/godotenv/autoload"
+
+	"github.com/earthboundkid/versioninfo/v2"
+	"github.com/urfave/cli/v3"
 )
 
 var (
@@ -25,7 +26,7 @@ func main() {
 
 func run(args []string) error {
 
-	app := cli.App{
+	app := cli.Command{
 		Name:  "athome",
 		Usage: "public web interface to bluesky account content",
 	}
@@ -40,33 +41,33 @@ func run(args []string) error {
 					Name:    "appview-host",
 					Usage:   "method, hostname, and port of AppView instance",
 					Value:   "https://api.bsky.app",
-					EnvVars: []string{"ATP_APPVIEW_HOST"},
+					Sources: cli.EnvVars("ATP_APPVIEW_HOST"),
 				},
 				&cli.StringFlag{
 					Name:     "bind",
 					Usage:    "Specify the local IP/port to bind to",
 					Required: false,
 					Value:    ":8200",
-					EnvVars:  []string{"ATHOME_BIND"},
+					Sources:  cli.EnvVars("ATHOME_BIND"),
 				},
 				&cli.BoolFlag{
 					Name:     "debug",
 					Usage:    "Enable debug mode",
 					Value:    false,
 					Required: false,
-					EnvVars:  []string{"DEBUG"},
+					Sources:  cli.EnvVars("DEBUG"),
 				},
 			},
 		},
 		&cli.Command{
 			Name:  "version",
 			Usage: "print version",
-			Action: func(cctx *cli.Context) error {
+			Action: func(ctx context.Context, cmd *cli.Command) error {
 				fmt.Println(version)
 				return nil
 			},
 		},
 	}
 
-	return app.Run(args)
+	return app.Run(context.Background(), args)
 }

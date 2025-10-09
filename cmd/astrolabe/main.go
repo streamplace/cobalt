@@ -1,14 +1,15 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	slogging "log/slog"
 	"os"
 
-	"github.com/earthboundkid/versioninfo/v2"
-	"github.com/urfave/cli/v2"
-
 	_ "github.com/joho/godotenv/autoload"
+
+	"github.com/earthboundkid/versioninfo/v2"
+	"github.com/urfave/cli/v3"
 )
 
 var (
@@ -25,7 +26,7 @@ func main() {
 
 func run(args []string) error {
 
-	app := cli.App{
+	app := cli.Command{
 		Name:  "astrolabe",
 		Usage: "public web interface to explore atproto network content",
 	}
@@ -41,26 +42,26 @@ func run(args []string) error {
 					Usage:    "Specify the local IP/port to bind to",
 					Required: false,
 					Value:    ":8400",
-					EnvVars:  []string{"ASTROLABE_BIND"},
+					Sources:  cli.EnvVars("ASTROLABE_BIND"),
 				},
 				&cli.BoolFlag{
 					Name:     "debug",
 					Usage:    "Enable debug mode",
 					Value:    false,
 					Required: false,
-					EnvVars:  []string{"DEBUG"},
+					Sources:  cli.EnvVars("DEBUG"),
 				},
 			},
 		},
 		&cli.Command{
 			Name:  "version",
 			Usage: "print version",
-			Action: func(cctx *cli.Context) error {
+			Action: func(ctx context.Context, cmd *cli.Command) error {
 				fmt.Println(version)
 				return nil
 			},
 		},
 	}
 
-	return app.Run(args)
+	return app.Run(context.Background(), args)
 }
