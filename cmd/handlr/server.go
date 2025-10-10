@@ -57,7 +57,7 @@ func (hr *HTTPResolver) resolveHandle(hdl syntax.Handle) (syntax.DID, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "indigo-handlr")
+	req.Header.Set("User-Agent", "cobalt-handlr")
 	resp, err := hr.client.Do(req)
 	if err != nil {
 		return "", err
