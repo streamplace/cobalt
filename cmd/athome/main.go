@@ -2,19 +2,13 @@ package main
 
 import (
 	"context"
-	"fmt"
-	slogging "log/slog"
+	"log/slog"
 	"os"
 
 	_ "github.com/joho/godotenv/autoload"
 
 	"github.com/earthboundkid/versioninfo/v2"
 	"github.com/urfave/cli/v3"
-)
-
-var (
-	slog    = slogging.New(slogging.NewJSONHandler(os.Stdout, nil))
-	version = versioninfo.Short()
 )
 
 func main() {
@@ -27,8 +21,9 @@ func main() {
 func run(args []string) error {
 
 	app := cli.Command{
-		Name:  "athome",
-		Usage: "public web interface to bluesky account content",
+		Name:    "athome",
+		Usage:   "public web interface to bluesky account content",
+		Version: versioninfo.Short(),
 	}
 
 	app.Commands = []*cli.Command{
@@ -57,14 +52,6 @@ func run(args []string) error {
 					Required: false,
 					Sources:  cli.EnvVars("DEBUG"),
 				},
-			},
-		},
-		&cli.Command{
-			Name:  "version",
-			Usage: "print version",
-			Action: func(ctx context.Context, cmd *cli.Command) error {
-				fmt.Println(version)
-				return nil
 			},
 		},
 	}
