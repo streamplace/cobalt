@@ -17,7 +17,7 @@ The name "glot" is a substring of "polyglot", which describes somebody who speak
 Get the Go toolchain set up, then install glot from source:
 
 ```
-go install tangled.sh/bnewbold.net/cobalt/cmd/glot
+go install tangled.org/bnewbold.net/cobalt/cmd/glot
 ```
 
 The command comes with top-level and sub-command help pages.

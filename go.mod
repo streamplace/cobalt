@@ -1,4 +1,4 @@
-module tangled.sh/bnewbold.net/cobalt
+module tangled.org/bnewbold.net/cobalt
 
 go 1.24.0
 
