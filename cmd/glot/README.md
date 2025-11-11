@@ -89,7 +89,7 @@ diff com.atproto.repo.strongRef
 If you edited an existing schema, check schema evolution rules against the published version:
 
 ```
-glot compat
+glot breaking
  🟡 app.bsky.actor.profile
     [object-required]: required fields change (main)
  🟢 com.atproto.repo.strongRef

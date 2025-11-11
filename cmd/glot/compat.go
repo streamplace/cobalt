@@ -15,9 +15,9 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdCompat = &cli.Command{
-	Name:      "compat",
-	Usage:     "check lexicon evolution rules",
+var cmdBreaking = &cli.Command{
+	Name:      "breaking",
+	Usage:     "check for changes that break lexicon evolution rules",
 	ArgsUsage: `<file-or-dir>*`,
 	Flags: []cli.Flag{
 		&cli.StringFlag{
@@ -31,14 +31,14 @@ var cmdCompat = &cli.Command{
 			Usage: "output structured JSON",
 		},
 	},
-	Action: runCompat,
+	Action: runBreaking,
 }
 
-func runCompat(ctx context.Context, cmd *cli.Command) error {
-	return compareSchemas(ctx, cmd, compatCompare)
+func runBreaking(ctx context.Context, cmd *cli.Command) error {
+	return compareSchemas(ctx, cmd, breakingCompare)
 }
 
-func compatCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJSON, remoteJSON json.RawMessage) error {
+func breakingCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJSON, remoteJSON json.RawMessage) error {
 
 	// skip schemas which aren't in both locations
 	if localJSON == nil || remoteJSON == nil {
@@ -86,7 +86,7 @@ func compatCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, loca
 		return err
 	}
 
-	issues := compatMaps(nsid, local.Defs, remote.Defs)
+	issues := breakingMaps(nsid, local.Defs, remote.Defs)
 
 	if cmd.Bool("json") {
 		for _, iss := range issues {
@@ -112,7 +112,7 @@ func compatCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, loca
 	return nil
 }
 
-func compatMaps(nsid syntax.NSID, localMap, remoteMap map[string]lexicon.SchemaDef) []LintIssue {
+func breakingMaps(nsid syntax.NSID, localMap, remoteMap map[string]lexicon.SchemaDef) []LintIssue {
 	issues := []LintIssue{}
 
 	// TODO: maybe only care about the intersection of keys, not union?
@@ -140,7 +140,7 @@ func compatMaps(nsid syntax.NSID, localMap, remoteMap map[string]lexicon.SchemaD
 			continue
 		}
 
-		nestIssues := compatDefs(nsid, k, local, remote)
+		nestIssues := breakingDefs(nsid, k, local, remote)
 		if len(nestIssues) > 0 {
 			issues = append(issues, nestIssues...)
 		}
@@ -149,7 +149,7 @@ func compatMaps(nsid syntax.NSID, localMap, remoteMap map[string]lexicon.SchemaD
 	return issues
 }
 
-func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) []LintIssue {
+func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) []LintIssue {
 	issues := []LintIssue{}
 
 	// TODO: in some situations this sort of change might actually be allowed?
@@ -177,31 +177,31 @@ func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) 
 				Message:         fmt.Sprintf("schema type changed (%s): %s != %s", name, l.Key, r.Key),
 			})
 		}
-		issues = append(issues, compatDefs(nsid, name, lexicon.SchemaDef{Inner: l.Record}, lexicon.SchemaDef{Inner: r.Record})...)
+		issues = append(issues, breakingDefs(nsid, name, lexicon.SchemaDef{Inner: l.Record}, lexicon.SchemaDef{Inner: r.Record})...)
 	case lexicon.SchemaQuery:
 		r := remote.Inner.(lexicon.SchemaQuery)
 		// TODO: situation where overall parameters added/removed, and required fields involved
 		if l.Parameters != nil && r.Parameters != nil {
-			issues = append(issues, compatDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Parameters}, lexicon.SchemaDef{Inner: *r.Parameters})...)
+			issues = append(issues, breakingDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Parameters}, lexicon.SchemaDef{Inner: *r.Parameters})...)
 		}
 		// TODO: situation where output requirement changes
 		if l.Output != nil && r.Output != nil {
-			issues = append(issues, compatDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Output}, lexicon.SchemaDef{Inner: *r.Output})...)
+			issues = append(issues, breakingDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Output}, lexicon.SchemaDef{Inner: *r.Output})...)
 		}
 		// TODO: do Errors matter?
 	case lexicon.SchemaProcedure:
 		r := remote.Inner.(lexicon.SchemaProcedure)
 		// TODO: situation where overall parameters added/removed, and required fields involved
 		if l.Parameters != nil && r.Parameters != nil {
-			issues = append(issues, compatDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Parameters}, lexicon.SchemaDef{Inner: *r.Parameters})...)
+			issues = append(issues, breakingDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Parameters}, lexicon.SchemaDef{Inner: *r.Parameters})...)
 		}
 		// TODO: situation where output requirement changes
 		if l.Input != nil && r.Input != nil {
-			issues = append(issues, compatDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Input}, lexicon.SchemaDef{Inner: *r.Input})...)
+			issues = append(issues, breakingDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Input}, lexicon.SchemaDef{Inner: *r.Input})...)
 		}
 		// TODO: situation where output requirement changes
 		if l.Output != nil && r.Output != nil {
-			issues = append(issues, compatDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Output}, lexicon.SchemaDef{Inner: *r.Output})...)
+			issues = append(issues, breakingDefs(nsid, name, lexicon.SchemaDef{Inner: *l.Output}, lexicon.SchemaDef{Inner: *r.Output})...)
 		}
 		// TODO: do Errors matter?
 	// TODO: lexicon.SchemaSubscription (and SchemaMessage)
@@ -218,7 +218,7 @@ func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) 
 			})
 		}
 		if l.Schema != nil && r.Schema != nil {
-			issues = append(issues, compatDefs(nsid, name, *l.Schema, *r.Schema)...)
+			issues = append(issues, breakingDefs(nsid, name, *l.Schema, *r.Schema)...)
 		}
 	case lexicon.SchemaNull:
 		// pass
@@ -332,7 +332,7 @@ func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) 
 				Message:         fmt.Sprintf("array min/max length change (%s)", name),
 			})
 		}
-		issues = append(issues, compatDefs(nsid, name, l.Items, r.Items)...)
+		issues = append(issues, breakingDefs(nsid, name, l.Items, r.Items)...)
 	case lexicon.SchemaObject:
 		r := remote.Inner.(lexicon.SchemaObject)
 		sort.Strings(l.Required)
@@ -357,7 +357,7 @@ func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) 
 				Message:         fmt.Sprintf("nullable fields change (%s)", name),
 			})
 		}
-		issues = append(issues, compatMaps(nsid, l.Properties, r.Properties)...)
+		issues = append(issues, breakingMaps(nsid, l.Properties, r.Properties)...)
 	case lexicon.SchemaBlob:
 		r := remote.Inner.(lexicon.SchemaBlob)
 		sort.Strings(l.Accept)
@@ -394,7 +394,7 @@ func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) 
 				Message:         fmt.Sprintf("required fields change (%s)", name),
 			})
 		}
-		issues = append(issues, compatMaps(nsid, l.Properties, r.Properties)...)
+		issues = append(issues, breakingMaps(nsid, l.Properties, r.Properties)...)
 	case lexicon.SchemaToken:
 		// pass
 	case lexicon.SchemaRef:
@@ -438,7 +438,7 @@ func compatDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) 
 	case lexicon.SchemaUnknown:
 		// pass
 	default:
-		slog.Warn("unhandled schema def type in compat check", "type", reflect.TypeOf(local.Inner))
+		slog.Warn("unhandled schema def type in breaking check", "type", reflect.TypeOf(local.Inner))
 	}
 
 	return issues

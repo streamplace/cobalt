@@ -34,7 +34,7 @@ func run(args []string) error {
 		cmdPull,
 		cmdStatus,
 		cmdDiff,
-		cmdCompat,
+		cmdBreaking,
 		cmdNew,
 		cmdPublish,
 		cmdUnpublish,
