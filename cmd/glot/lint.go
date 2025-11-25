@@ -375,8 +375,8 @@ func lintSchemaDef(p string, nsid syntax.NSID, defname string, def lexicon.Schem
 			}
 		}
 		if v.Message != nil {
-			// TODO: v.Message.Schema must be a union (CheckSchema verified this). and must only have local references (same file), and should have at least one defined
-			reciss := lintSchemaRecursive(p, nsid, v.Message.Schema)
+			// TODO: v.Message.Schema must only have local references (same file), and should have at least one defined
+			reciss := lintSchemaRecursive(p, nsid, lexicon.SchemaDef{Inner: v.Message.Schema})
 			if len(reciss) > 0 {
 				issues = append(issues, reciss...)
 			}
@@ -418,7 +418,7 @@ func lintSchemaDef(p string, nsid syntax.NSID, defname string, def lexicon.Schem
 			// TODO: any lints on permissions?
 			_ = perm
 		}
-	case lexicon.SchemaPermission, lexicon.SchemaNull, lexicon.SchemaBoolean, lexicon.SchemaInteger, lexicon.SchemaString, lexicon.SchemaBytes, lexicon.SchemaCIDLink, lexicon.SchemaArray, lexicon.SchemaObject, lexicon.SchemaBlob, lexicon.SchemaToken, lexicon.SchemaRef, lexicon.SchemaUnion, lexicon.SchemaUnknown:
+	case lexicon.SchemaPermission, lexicon.SchemaBoolean, lexicon.SchemaInteger, lexicon.SchemaString, lexicon.SchemaBytes, lexicon.SchemaCIDLink, lexicon.SchemaArray, lexicon.SchemaObject, lexicon.SchemaBlob, lexicon.SchemaToken, lexicon.SchemaRef, lexicon.SchemaUnion, lexicon.SchemaUnknown:
 		reciss := lintSchemaRecursive(p, nsid, def)
 		if len(reciss) > 0 {
 			issues = append(issues, reciss...)
@@ -435,8 +435,6 @@ func lintSchemaRecursive(p string, nsid syntax.NSID, def lexicon.SchemaDef) []Li
 	switch v := def.Inner.(type) {
 	case lexicon.SchemaPermission:
 		// TODO: anything?
-	case lexicon.SchemaNull:
-		// pass
 	case lexicon.SchemaBoolean:
 		// TODO: default true
 		// TODO: both default and const

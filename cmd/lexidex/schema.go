@@ -194,13 +194,9 @@ func ParseSchemaDef(raw any, nsid syntax.NSID, name string) (*Def, error) {
 		if s.Message == nil {
 			return nil, fmt.Errorf("empty subscription message type")
 		}
-		u, ok := s.Message.Schema.Inner.(lexicon.SchemaUnion)
-		if !ok {
-			return nil, fmt.Errorf("subscription message must be a union")
-		}
+		u := s.Message.Schema
 		def.Closed = u.Closed != nil && *u.Closed
 		def.Options = u.Refs
-
 	case lexicon.SchemaBoolean:
 		def.Type = "boolean"
 		def.Description = s.Description
@@ -221,9 +217,6 @@ func ParseSchemaDef(raw any, nsid syntax.NSID, name string) (*Def, error) {
 		def.Type = "blob"
 		def.Description = s.Description
 		def.SchemaBlob = &s
-	case lexicon.SchemaNull:
-		def.Type = "null"
-		def.Description = s.Description
 	case lexicon.SchemaCIDLink:
 		def.Type = "cid-link"
 		def.Description = s.Description

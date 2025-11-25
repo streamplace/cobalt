@@ -220,8 +220,6 @@ func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef
 		if l.Schema != nil && r.Schema != nil {
 			issues = append(issues, breakingDefs(nsid, name, *l.Schema, *r.Schema)...)
 		}
-	case lexicon.SchemaNull:
-		// pass
 	case lexicon.SchemaBoolean:
 		r := remote.Inner.(lexicon.SchemaBoolean)
 		// NOTE: default can change safely
