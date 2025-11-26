@@ -6,11 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"os"
-	"path"
-	"path/filepath"
 	"regexp"
 	"slices"
 
@@ -33,7 +30,7 @@ var cmdLint = &cli.Command{
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",
-			Value:   "./lexicons/",
+			Value:   "lexicons/",
 			Usage:   "base directory for project Lexicon files",
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
@@ -46,41 +43,20 @@ var cmdLint = &cli.Command{
 }
 
 func runLint(ctx context.Context, cmd *cli.Command) error {
-	paths := cmd.Args().Slice()
-	if !cmd.Args().Present() {
-		paths = []string{cmd.String("lexicons-dir")}
-		_, err := os.Stat(paths[0])
-		if err != nil {
-			return fmt.Errorf("no path arguments specified and default lexicon directory not found\n%w", err)
-		}
+
+	// enumerate lexicon JSON file paths
+	filePaths, err := collectPaths(cmd)
+	if err != nil {
+		return err
 	}
 
 	// TODO: load up entire directory in to a catalog? or have a "linter" struct?
 
 	slog.Debug("starting lint run")
 	anyFailures := false
-	for _, p := range paths {
-		finfo, err := os.Stat(p)
+	for _, fp := range filePaths {
+		err = lintFilePath(ctx, cmd, fp)
 		if err != nil {
-			return fmt.Errorf("failed loading %s: %w", p, err)
-		}
-		if finfo.IsDir() {
-			if err := filepath.WalkDir(p, func(fp string, d fs.DirEntry, err error) error {
-				if d.IsDir() || path.Ext(fp) != ".json" {
-					return nil
-				}
-				err = lintFilePath(ctx, cmd, fp)
-				if err == ErrLintFailures {
-					anyFailures = true
-					return nil
-				}
-				return err
-			}); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := lintFilePath(ctx, cmd, p); err != nil {
 			if err == ErrLintFailures {
 				anyFailures = true
 			} else {

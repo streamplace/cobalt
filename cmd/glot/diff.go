@@ -21,7 +21,7 @@ var cmdDiff = &cli.Command{
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",
-			Value:   "./lexicons/",
+			Value:   "lexicons/",
 			Usage:   "base directory for project Lexicon files",
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
@@ -30,10 +30,10 @@ var cmdDiff = &cli.Command{
 }
 
 func runDiff(ctx context.Context, cmd *cli.Command) error {
-	return compareSchemas(ctx, cmd, diffCompare)
+	return runComparisons(ctx, cmd, compareDiff)
 }
 
-func diffCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJSON, remoteJSON json.RawMessage) error {
+func compareDiff(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJSON, remoteJSON json.RawMessage) error {
 
 	// skip schemas which aren't in both locations
 	if localJSON == nil || remoteJSON == nil {

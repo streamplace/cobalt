@@ -22,7 +22,7 @@ var cmdBreaking = &cli.Command{
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",
-			Value:   "./lexicons/",
+			Value:   "lexicons/",
 			Usage:   "base directory for project Lexicon files",
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
@@ -35,10 +35,10 @@ var cmdBreaking = &cli.Command{
 }
 
 func runBreaking(ctx context.Context, cmd *cli.Command) error {
-	return compareSchemas(ctx, cmd, breakingCompare)
+	return runComparisons(ctx, cmd, compareBreaking)
 }
 
-func breakingCompare(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJSON, remoteJSON json.RawMessage) error {
+func compareBreaking(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJSON, remoteJSON json.RawMessage) error {
 
 	// skip schemas which aren't in both locations
 	if localJSON == nil || remoteJSON == nil {

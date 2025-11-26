@@ -27,7 +27,7 @@ var cmdPull = &cli.Command{
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:    "lexicons-dir",
-			Value:   "./lexicons/",
+			Value:   "lexicons/",
 			Usage:   "base directory for project Lexicon files",
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},

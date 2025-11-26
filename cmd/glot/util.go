@@ -2,12 +2,9 @@ package main
 
 import (
 	"fmt"
-	"path"
 	"strings"
 
 	"github.com/bluesky-social/indigo/atproto/syntax"
-
-	"github.com/urfave/cli/v3"
 )
 
 var (
@@ -33,16 +30,4 @@ func ParseNSIDGroup(raw string) (string, error) {
 		return "", fmt.Errorf("not an NSID group pattern")
 	}
 	return raw, nil
-}
-
-func pathForNSID(cmd *cli.Command, nsid syntax.NSID) string {
-
-	odir := cmd.String("output-dir")
-	if odir != "" {
-		return path.Join(odir, nsid.Name()+".json")
-	}
-
-	base := cmd.String("lexicons-dir")
-	sub := strings.ReplaceAll(nsid.String(), ".", "/")
-	return path.Join(base, sub+".json")
 }
