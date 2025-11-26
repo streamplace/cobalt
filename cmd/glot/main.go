@@ -39,6 +39,7 @@ func run(args []string) error {
 		cmdPublish,
 		cmdUnpublish,
 		cmdCheckDNS,
+		cmdCodegen,
 	}
 	return app.Run(context.Background(), args)
 }
