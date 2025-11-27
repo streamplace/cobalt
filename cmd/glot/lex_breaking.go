@@ -14,7 +14,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdBreaking = &cli.Command{
+var cmdLexBreaking = &cli.Command{
 	Name:      "breaking",
 	Usage:     "check for changes that break lexicon evolution rules",
 	ArgsUsage: `<file-or-dir>*`,
@@ -30,10 +30,10 @@ var cmdBreaking = &cli.Command{
 			Usage: "output structured JSON",
 		},
 	},
-	Action: runBreaking,
+	Action: runLexBreaking,
 }
 
-func runBreaking(ctx context.Context, cmd *cli.Command) error {
+func runLexBreaking(ctx context.Context, cmd *cli.Command) error {
 	return runComparisons(ctx, cmd, compareBreaking)
 }
 

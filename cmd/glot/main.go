@@ -30,16 +30,16 @@ func run(args []string) error {
 		Version:     versioninfo.Short(),
 	}
 	app.Commands = []*cli.Command{
-		cmdLint,
-		cmdPull,
-		cmdStatus,
-		cmdDiff,
-		cmdBreaking,
-		cmdNew,
-		cmdPublish,
-		cmdUnpublish,
-		cmdCheckDNS,
-		cmdCodegen,
+		cmdLexLint,
+		cmdLexPull,
+		cmdLexStatus,
+		cmdLexDiff,
+		cmdLexBreaking,
+		cmdLexNew,
+		cmdLexPublish,
+		cmdLexUnpublish,
+		cmdLexCheckDNS,
+		cmdLexCodegen,
 	}
 	return app.Run(context.Background(), args)
 }

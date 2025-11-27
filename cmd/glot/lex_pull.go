@@ -19,7 +19,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdPull = &cli.Command{
+var cmdLexPull = &cli.Command{
 	Name:        "pull",
 	Usage:       "fetch (or update) lexicon schemas to local directory",
 	Description: "Resolves and downloads lexicons, and saves as JSON files in local directory.\nPatterns can be full NSIDs, or \"groups\" ending in '.' or '.*'. Does not recursively fetch sub-groups.\nUse 'status' command to check for missing or out-of-date lexicons which need fetching.",
@@ -43,10 +43,10 @@ var cmdPull = &cli.Command{
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
 	},
-	Action: runPull,
+	Action: runLexPull,
 }
 
-func runPull(ctx context.Context, cmd *cli.Command) error {
+func runLexPull(ctx context.Context, cmd *cli.Command) error {
 	if !cmd.Args().Present() {
 		cli.ShowSubcommandHelpAndExit(cmd, 1)
 	}
@@ -112,6 +112,7 @@ func writeLexiconFile(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, f
 	if err == nil {
 		err = sf.FinishParse()
 	}
+	// NOTE: not calling CheckSchema()
 	if err != nil {
 		return fmt.Errorf("schema record syntax invalid (%s): %w", nsid, err)
 	}

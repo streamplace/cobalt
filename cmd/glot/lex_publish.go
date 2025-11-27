@@ -16,7 +16,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdPublish = &cli.Command{
+var cmdLexPublish = &cli.Command{
 	Name:        "publish",
 	Usage:       "upload any new or updated lexicons",
 	Description: "Publishes any new or updated local lexicons to the network, by creating schema records under the authenticated account.\nPublication requires a working AT network account, and appropriate DNS configuration. By default will only publish lexicons with DNS configured for the current account. See 'check-dns' command for configuration help, and '--skip-dns-check' to override (note that this can clobber any existing records).\nChecks schema status against live network and will not re-publish identical schemas, or update schemas by default (use '--update' to skip this check).\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
@@ -49,7 +49,7 @@ var cmdPublish = &cli.Command{
 			Usage:   "update existing schema records",
 		},
 	},
-	Action: runPublish,
+	Action: runLexPublish,
 }
 
 /*
@@ -60,7 +60,7 @@ publish behavior:
 - optionally filter schemas where group DNS is not current account (control w/ arg)
 - publish remaining schemas
 */
-func runPublish(ctx context.Context, cmd *cli.Command) error {
+func runLexPublish(ctx context.Context, cmd *cli.Command) error {
 
 	user := cmd.String("username")
 	pass := cmd.String("password")

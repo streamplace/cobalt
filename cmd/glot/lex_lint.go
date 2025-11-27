@@ -19,7 +19,7 @@ var (
 	ErrLintFailures = lexlint.ErrLintFailures
 )
 
-var cmdLint = &cli.Command{
+var cmdLexLint = &cli.Command{
 	Name:        "lint",
 	Usage:       "check schema syntax, best practices, and style",
 	Description: "Parses lexicon schemas (JSON files) from disk and checks various style and best practice rules. Summarizes status for each file.\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
@@ -36,10 +36,10 @@ var cmdLint = &cli.Command{
 			Usage: "output structured JSON",
 		},
 	},
-	Action: runLint,
+	Action: runLexLint,
 }
 
-func runLint(ctx context.Context, cmd *cli.Command) error {
+func runLexLint(ctx context.Context, cmd *cli.Command) error {
 
 	// enumerate lexicon JSON file paths
 	filePaths, err := collectPaths(cmd)

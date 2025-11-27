@@ -25,7 +25,7 @@ var tmplQueryList string
 //go:embed lexicon-templates/procedure.json
 var tmplProcedure string
 
-var cmdNew = &cli.Command{
+var cmdLexNew = &cli.Command{
 	Name:        "new",
 	Usage:       "create new lexicon schema from template",
 	ArgsUsage:   "<schema-type> <nsid>",
@@ -51,10 +51,10 @@ var cmdNew = &cli.Command{
 			Usage:   "list available templates (schema types)",
 		},
 	},
-	Action: runNew,
+	Action: runLexNew,
 }
 
-func runNew(ctx context.Context, cmd *cli.Command) error {
+func runLexNew(ctx context.Context, cmd *cli.Command) error {
 
 	if cmd.Bool("list-templates") {
 		fmt.Println("Available schema templates:")

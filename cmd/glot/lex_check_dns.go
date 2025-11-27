@@ -11,7 +11,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdCheckDNS = &cli.Command{
+var cmdLexCheckDNS = &cli.Command{
 	Name:        "check-dns",
 	Usage:       "checks for any schemas missing DNS NSID resolution",
 	Description: "Checks DNS resolution status for all local lexicons. If un-resolvable NSID groups are discovered, prints instructions on how to configure DNS resolution.\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
@@ -29,7 +29,7 @@ var cmdCheckDNS = &cli.Command{
 			Value: "did:web:lex.example.com",
 		},
 	},
-	Action: runCheckDNS,
+	Action: runLexCheckDNS,
 }
 
 /*
@@ -37,7 +37,7 @@ var cmdCheckDNS = &cli.Command{
 - resolve and record any missing
 - print DNS configuration instructions
 */
-func runCheckDNS(ctx context.Context, cmd *cli.Command) error {
+func runLexCheckDNS(ctx context.Context, cmd *cli.Command) error {
 
 	// collect all NSID/path mappings
 	localSchemas, err := collectSchemaJSON(cmd)

@@ -13,7 +13,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdUnpublish = &cli.Command{
+var cmdLexUnpublish = &cli.Command{
 	Name:        "unpublish",
 	Usage:       "delete lexicon schema records from current account",
 	Description: "Deletes published schema records from current AT account repository.\nDoes not delete local schema JSON files.",
@@ -32,10 +32,10 @@ var cmdUnpublish = &cli.Command{
 			Sources: cli.EnvVars("GLOT_PASSWORD", "ATP_PASSWORD", "PASSWORD"),
 		},
 	},
-	Action: runUnpublish,
+	Action: runLexUnpublish,
 }
 
-func runUnpublish(ctx context.Context, cmd *cli.Command) error {
+func runLexUnpublish(ctx context.Context, cmd *cli.Command) error {
 
 	if cmd.Args().Len() == 0 {
 		cli.ShowSubcommandHelpAndExit(cmd, 1)

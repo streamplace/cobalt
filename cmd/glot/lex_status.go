@@ -12,7 +12,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var cmdStatus = &cli.Command{
+var cmdLexStatus = &cli.Command{
 	Name:        "status",
 	Usage:       "check if local lexicons are in-sync with live network",
 	Description: "Enumerates all local lexicons (JSON files), and checks for changes against the live network\nWill detect new published lexicons under a known lexicon group, but will not discover new groups under the same domain prefix.\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
@@ -25,10 +25,10 @@ var cmdStatus = &cli.Command{
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
 	},
-	Action: runStatus,
+	Action: runLexStatus,
 }
 
-func runStatus(ctx context.Context, cmd *cli.Command) error {
+func runLexStatus(ctx context.Context, cmd *cli.Command) error {
 	return runComparisons(ctx, cmd, compareStatus)
 }
 

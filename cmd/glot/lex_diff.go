@@ -14,7 +14,7 @@ import (
 	"github.com/yudai/gojsondiff/formatter"
 )
 
-var cmdDiff = &cli.Command{
+var cmdLexDiff = &cli.Command{
 	Name:      "diff",
 	Usage:     "print differences for any updated lexicon schemas",
 	ArgsUsage: `<file-or-dir>*`,
@@ -26,10 +26,10 @@ var cmdDiff = &cli.Command{
 			Sources: cli.EnvVars("LEXICONS_DIR"),
 		},
 	},
-	Action: runDiff,
+	Action: runLexDiff,
 }
 
-func runDiff(ctx context.Context, cmd *cli.Command) error {
+func runLexDiff(ctx context.Context, cmd *cli.Command) error {
 	return runComparisons(ctx, cmd, compareDiff)
 }
 

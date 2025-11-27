@@ -16,7 +16,7 @@ import (
 	"golang.org/x/tools/imports"
 )
 
-var cmdCodegen = &cli.Command{
+var cmdLexCodegen = &cli.Command{
 	Name:        "codegen",
 	Usage:       "output Go code (types) for indicated lexicon schemas",
 	Description: "Enumerates all local lexicons (JSON files), and outputs Go source file for each.\nOperates on entire ./lexicons/ directory unless specific files or directories are provided.",
@@ -39,10 +39,10 @@ var cmdCodegen = &cli.Command{
 			Usage: "skip cleanup of go imports in writen output",
 		},
 	},
-	Action: runCodegen,
+	Action: runLexCodegen,
 }
 
-func runCodegen(ctx context.Context, cmd *cli.Command) error {
+func runLexCodegen(ctx context.Context, cmd *cli.Command) error {
 
 	// enumerate lexicon JSON file paths
 	filePaths, err := collectPaths(cmd)
