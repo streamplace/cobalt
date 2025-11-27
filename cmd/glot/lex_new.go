@@ -13,16 +13,16 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-//go:embed templates/record.json
+//go:embed lexicon-templates/record.json
 var tmplRecord string
 
-//go:embed templates/query-view.json
+//go:embed lexicon-templates/query-view.json
 var tmplQueryView string
 
-//go:embed templates/query-list.json
+//go:embed lexicon-templates/query-list.json
 var tmplQueryList string
 
-//go:embed templates/procedure.json
+//go:embed lexicon-templates/procedure.json
 var tmplProcedure string
 
 var cmdNew = &cli.Command{
