@@ -28,6 +28,9 @@ var tmplQueryList string
 //go:embed lexicon-templates/procedure.json
 var tmplProcedure string
 
+//go:embed lexicon-templates/permission-set.json
+var tmplPermissionSet string
+
 var cmdLexNew = &cli.Command{
 	Name:        "new",
 	Usage:       "create new lexicon schema from template",
@@ -67,6 +70,7 @@ func runLexNew(ctx context.Context, cmd *cli.Command) error {
 		fmt.Println("  query-view")
 		fmt.Println("  query-list")
 		fmt.Println("  procedure")
+		fmt.Println("  permission-set")
 		fmt.Println("")
 		return nil
 	}
@@ -94,6 +98,8 @@ func runLexNew(ctx context.Context, cmd *cli.Command) error {
 		orig = []byte(tmplQueryList)
 	case "procedure":
 		orig = []byte(tmplProcedure)
+	case "permission-set":
+		orig = []byte(tmplPermissionSet)
 	default:
 		return fmt.Errorf("unknown schema template: %s", schemaType)
 	}
