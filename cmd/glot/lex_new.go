@@ -16,6 +16,9 @@ import (
 //go:embed lexicon-templates/record.json
 var tmplRecord string
 
+//go:embed lexicon-templates/query.json
+var tmplQuery string
+
 //go:embed lexicon-templates/query-view.json
 var tmplQueryView string
 
@@ -60,9 +63,11 @@ func runLexNew(ctx context.Context, cmd *cli.Command) error {
 		fmt.Println("Available schema templates:")
 		fmt.Println("")
 		fmt.Println("  record")
+		fmt.Println("  query")
 		fmt.Println("  query-view")
 		fmt.Println("  query-list")
 		fmt.Println("  procedure")
+		fmt.Println("")
 		return nil
 	}
 
@@ -81,6 +86,8 @@ func runLexNew(ctx context.Context, cmd *cli.Command) error {
 	switch schemaType {
 	case "record":
 		orig = []byte(tmplRecord)
+	case "query":
+		orig = []byte(tmplQuery)
 	case "query-view":
 		orig = []byte(tmplQueryView)
 	case "query-list":
@@ -93,10 +100,7 @@ func runLexNew(ctx context.Context, cmd *cli.Command) error {
 
 	d, err := atdata.UnmarshalJSON(orig)
 	if err != nil {
-		fmt.Println(orig)
-		fmt.Println(tmplRecord)
-		return fmt.Errorf("XXX")
-		//return err
+		return err
 	}
 	d["id"] = nsid.String()
 
