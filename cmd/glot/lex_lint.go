@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -16,7 +17,8 @@ import (
 )
 
 var (
-	ErrLintFailures = lexlint.ErrLintFailures
+	// internal error used to set non-zero return code (but not print separately)
+	ErrLintFailures = errors.New("linting issues detected")
 )
 
 var cmdLexLint = &cli.Command{
