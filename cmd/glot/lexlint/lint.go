@@ -1,18 +1,13 @@
 package lexlint
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
-)
-
-var (
-	// internal error used to set non-zero return code (but not print separately)
-	ErrLintFailures = errors.New("linting issues detected")
 )
 
 type LintIssue struct {
@@ -106,7 +101,8 @@ func lintSchemaDef(nsid syntax.NSID, defname string, def lexicon.SchemaDef) []Li
 	}
 
 	switch def.Inner.(type) {
-	case lexicon.SchemaRecord, lexicon.SchemaQuery, lexicon.SchemaProcedure, lexicon.SchemaSubscription, lexicon.SchemaPermissionSet:
+	// NOTE: not requiring description on permission-set
+	case lexicon.SchemaRecord, lexicon.SchemaQuery, lexicon.SchemaProcedure, lexicon.SchemaSubscription:
 		if defname != "main" {
 			issues = append(issues, LintIssue{
 				NSID:            nsid,
@@ -249,22 +245,67 @@ func lintSchemaRecursive(nsid syntax.NSID, def lexicon.SchemaDef) []LintIssue {
 	issues := []LintIssue{}
 
 	switch v := def.Inner.(type) {
-	case lexicon.SchemaPermission:
-		// TODO: anything?
 	case lexicon.SchemaBoolean:
 		// TODO: default true
 		// TODO: both default and const
 	case lexicon.SchemaInteger:
 		// TODO: both default and const
 	case lexicon.SchemaString:
-		// TODO: no format and no max length
 		// TODO: format and length limits
 		// TODO: grapheme limit set, and maxlen either too low or not set
-		// TODO: very large max size
 		// TODO: format=handle strings within an record type
+		if v.MaxLength != nil && *v.MaxLength > 20*1024 {
+			issues = append(issues, LintIssue{
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "large-string",
+				LintDescription: "string field with large maximum size (use blobs instead)",
+				Message:         "large max length",
+			})
+		}
+		if v.Format == nil && v.MaxLength == nil && v.MaxGraphemes == nil {
+			issues = append(issues, LintIssue{
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "unlimited-string",
+				LintDescription: "string field with no format or maximum size",
+				Message:         "no max length",
+			})
+		}
+		for _, val := range v.KnownValues {
+			if strings.HasPrefix(val, "#") {
+				issues = append(issues, LintIssue{
+					NSID:            nsid,
+					LintLevel:       "warn",
+					LintName:        "known-string-local-ref",
+					LintDescription: "string knownValues entry which seems to be a local reference",
+					Message:         fmt.Sprintf("possible local ref: %s", val),
+				})
+			}
+		}
 	case lexicon.SchemaBytes:
-		// TODO: very large max size
+		if v.MaxLength == nil {
+			issues = append(issues, LintIssue{
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "unlimited-bytes",
+				LintDescription: "bytes field with no maximum size",
+				Message:         "no max length",
+			})
+		}
+		if v.MaxLength != nil && *v.MaxLength > 20*1024 {
+			// TODO: limit this to 'record' schemas?
+			issues = append(issues, LintIssue{
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "large-bytes",
+				LintDescription: "bytes field with large maximum size (use blobs instead)",
+				Message:         "large max length",
+			})
+		}
 	case lexicon.SchemaCIDLink:
+		// pass
+	case lexicon.SchemaBlob:
 		// pass
 	case lexicon.SchemaArray:
 		reciss := lintSchemaRecursive(nsid, v.Items)
@@ -273,12 +314,20 @@ func lintSchemaRecursive(nsid syntax.NSID, def lexicon.SchemaDef) []LintIssue {
 		}
 	case lexicon.SchemaObject:
 		// NOTE: CheckSchema already verifies that nullable and required are valid against property keys
-		for _, propdef := range v.Properties {
+		for fieldName, propdef := range v.Properties {
 			reciss := lintSchemaRecursive(nsid, propdef)
 			if len(reciss) > 0 {
 				issues = append(issues, reciss...)
 			}
-			// TODO: property name syntax
+			if err := CheckSchemaName(fieldName); err != nil {
+				issues = append(issues, LintIssue{
+					NSID:            nsid,
+					LintLevel:       "warn",
+					LintName:        "field-name-syntax",
+					LintDescription: "field name does not follow syntax guidance",
+					Message:         fmt.Sprintf("%s: %s", err.Error(), fieldName),
+				})
+			}
 		}
 		for _, k := range v.Nullable {
 			if !slices.Contains(v.Required, k) {
@@ -291,19 +340,33 @@ func lintSchemaRecursive(nsid syntax.NSID, def lexicon.SchemaDef) []LintIssue {
 				})
 			}
 		}
-	case lexicon.SchemaBlob:
-		// pass
 	case lexicon.SchemaParams:
 		// NOTE: CheckSchema already verifies that required are valid against property keys
-		for _, propdef := range v.Properties {
+		for fieldName, propdef := range v.Properties {
 			reciss := lintSchemaRecursive(nsid, propdef)
 			if len(reciss) > 0 {
 				issues = append(issues, reciss...)
 			}
-			// TODO: property name syntax
+			if err := CheckSchemaName(fieldName); err != nil {
+				issues = append(issues, LintIssue{
+					NSID:            nsid,
+					LintLevel:       "warn",
+					LintName:        "field-name-syntax",
+					LintDescription: "field name does not follow syntax guidance",
+					Message:         fmt.Sprintf("%s: %s", err.Error(), fieldName),
+				})
+			}
 		}
 	case lexicon.SchemaToken:
-		// pass
+		if v.Description == nil || *v.Description == "" {
+			issues = append(issues, LintIssue{
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "undescribed-token",
+				LintDescription: "token without description field",
+				Message:         "empty description",
+			})
+		}
 	case lexicon.SchemaRef:
 		// TODO: resolve? locally vs globally?
 	case lexicon.SchemaUnion:
@@ -319,7 +382,15 @@ func lintSchemaRecursive(nsid syntax.NSID, def lexicon.SchemaDef) []LintIssue {
 				issues = append(issues, reciss...)
 			}
 		}
-		// TODO: empty/invalid Encoding (mimetype)
+		if v.Encoding == "" {
+			issues = append(issues, LintIssue{
+				NSID:            nsid,
+				LintLevel:       "warn",
+				LintName:        "unspecified-encoding",
+				LintDescription: "body encoding not specified",
+				Message:         "missing encoding",
+			})
+		}
 	default:
 		slog.Info("no lint rules for recursive schema type", "type", fmt.Sprintf("%T", def.Inner), "nsid", nsid)
 	}
