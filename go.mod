@@ -3,7 +3,7 @@ module tangled.org/bnewbold.net/cobalt
 go 1.25
 
 require (
-	github.com/bluesky-social/indigo v0.0.0-20251125184450-35c1e15d2e5f
+	github.com/bluesky-social/indigo v0.0.0-20251127021457-6f2658724b36
 	github.com/bluesky-social/jetstream v0.0.0-20250414024304-d17bd81a945e
 	github.com/earthboundkid/versioninfo/v2 v2.24.1
 	github.com/flosch/pongo2/v6 v6.0.0
@@ -19,6 +19,7 @@ require (
 	github.com/urfave/cli/v3 v3.4.1
 	github.com/yudai/gojsondiff v1.0.0
 	golang.org/x/net v0.43.0
+	golang.org/x/tools v0.36.0
 	gorm.io/driver/sqlite v1.5.5
 	gorm.io/gorm v1.25.9
 )
@@ -107,7 +108,6 @@ require (
 	golang.org/x/sys v0.35.0 // indirect
 	golang.org/x/text v0.28.0 // indirect
 	golang.org/x/time v0.5.0 // indirect
-	golang.org/x/tools v0.36.0 // indirect
 	golang.org/x/xerrors v0.0.0-20231012003039-104605ab7028 // indirect
 	google.golang.org/protobuf v1.36.7 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
