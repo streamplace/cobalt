@@ -77,7 +77,6 @@ func compareDiff(ctx context.Context, cmd *cli.Command, nsid syntax.NSID, localJ
 	json.Unmarshal(localJSON, &outJSON)
 	config := formatter.AsciiFormatterConfig{
 		//ShowArrayIndex: true,
-		// TODO: Coloring:       c.Bool("coloring"),
 		Coloring: true,
 	}
 	formatter := formatter.NewAsciiFormatter(outJSON, config)

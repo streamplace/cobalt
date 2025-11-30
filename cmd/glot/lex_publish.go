@@ -73,7 +73,6 @@ func runLexPublish(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	cdir := identity.DefaultDirectory()
-	// TODO: could defer actual login until later?
 	c, err := atclient.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
 	if err != nil {
 		return nil

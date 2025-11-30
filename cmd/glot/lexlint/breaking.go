@@ -54,7 +54,7 @@ func breakingMaps(nsid syntax.NSID, localMap, remoteMap map[string]lexicon.Schem
 func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef) []LintIssue {
 	issues := []LintIssue{}
 
-	// TODO: in some situations this sort of change might actually be allowed?
+	// NOTE: in some situations this sort of change might actually be allowed?
 	if reflect.TypeOf(local) != reflect.TypeOf(remote) {
 		issues = append(issues, LintIssue{
 			NSID:            nsid,
@@ -107,7 +107,6 @@ func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef
 		}
 		// TODO: do Errors matter?
 	// TODO: lexicon.SchemaSubscription (and SchemaMessage)
-	// TODO: lexicon.SchemaPermissionSet (and SchemaPermission)
 	case lexicon.SchemaBody:
 		r := remote.Inner.(lexicon.SchemaBody)
 		if l.Encoding != r.Encoding {
@@ -295,8 +294,6 @@ func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef
 			})
 		}
 		issues = append(issues, breakingMaps(nsid, l.Properties, r.Properties)...)
-	case lexicon.SchemaToken:
-		// pass
 	case lexicon.SchemaRef:
 		r := remote.Inner.(lexicon.SchemaRef)
 		if l.Ref != r.Ref {
@@ -312,7 +309,6 @@ func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef
 	case lexicon.SchemaUnion:
 		r := remote.Inner.(lexicon.SchemaUnion)
 		if !eqOptBool(l.Closed, r.Closed) {
-			// TODO: going from default to explicit should be ok...
 			issues = append(issues, LintIssue{
 				NSID:            nsid,
 				LintLevel:       "error",
@@ -321,7 +317,7 @@ func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef
 				Message:         fmt.Sprintf("union open/closed type changed (%s)", name),
 			})
 		}
-		// TODO: closed union and refs change
+		// check for refs changing in closed union
 		if l.Closed != nil && *l.Closed {
 			sort.Strings(l.Refs)
 			sort.Strings(r.Refs)
@@ -335,7 +331,7 @@ func breakingDefs(nsid syntax.NSID, name string, local, remote lexicon.SchemaDef
 				})
 			}
 		}
-	case lexicon.SchemaUnknown:
+	case lexicon.SchemaUnknown, lexicon.SchemaPermissionSet, lexicon.SchemaToken:
 		// pass
 	default:
 		slog.Warn("unhandled schema def type in breaking check", "type", reflect.TypeOf(local.Inner))
