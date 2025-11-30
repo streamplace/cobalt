@@ -1,5 +1,76 @@
 [
     {
+        "scope": "resource",
+        "generic": {
+            "resource": "resource",
+            "positional": "",
+            "params": {}
+        }
+    },
+    {
+        "scope": "resource:positional?key=val",
+        "generic": {
+            "resource": "resource",
+            "positional": "positional",
+            "params": {
+              "key": ["val"]
+            }
+        }
+    },
+    {
+        "scope": "resource:positional?thing&key=val",
+        "generic": {
+            "resource": "resource",
+            "positional": "positional",
+            "params": {
+              "thing": [""],
+              "key": ["val"]
+            }
+        }
+    },
+    {
+        "scope": "service:did:web:com.example#type?key=val",
+        "generic": {
+            "resource": "service",
+            "positional": "did:web:com.example#type",
+            "params": {
+              "key": ["val"]
+            }
+        }
+    },
+    {
+        "scope": "resource:",
+        "generic": {
+            "resource": "resource",
+            "positional": "",
+            "params": {}
+        }
+    },
+    {
+        "scope": "resource:?",
+        "generic": {
+            "resource": "resource",
+            "positional": "",
+            "params": {}
+        }
+    },
+    {
+        "scope": "resource:&",
+        "generic": {
+            "resource": "resource",
+            "positional": "&",
+            "params": {}
+        }
+    },
+    {
+        "scope": "resource?",
+        "generic": {
+            "resource": "resource",
+            "positional": "",
+            "params": {}
+        }
+    },
+    {
         "scope": "res:pos?p=true",
         "generic": {
             "resource": "res",

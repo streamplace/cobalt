@@ -27,13 +27,13 @@ func TestRoundTrip(t *testing.T) {
 	}
 
 	for _, scope := range testScopes {
-		p, err := ParseScope(scope)
+		p, err := ParsePermissionString(scope)
 		assert.NoError(err)
 		if err != nil {
 			fmt.Println("BAD: " + scope)
 			continue
 		}
-		assert.Equal(scope, p.Scope())
+		assert.Equal(scope, p.ScopeString())
 	}
 }
 
@@ -42,7 +42,7 @@ type GenericExample struct {
 	Generic GenericPermission `json:"generic"`
 }
 
-func TestGenericPermissions(t *testing.T) {
+func TestGenericGenericScopesValid(t *testing.T) {
 	assert := assert.New(t)
 	file, err := os.Open("testdata/generic_scopes.json")
 	if err != nil {
@@ -68,6 +68,29 @@ func TestGenericPermissions(t *testing.T) {
 	}
 }
 
+func TestGenericScopesInvalid(t *testing.T) {
+	assert := assert.New(t)
+	file, err := os.Open("testdata/generic_scopes_invalid.txt")
+	if err != nil {
+		assert.NoError(err)
+		t.Fail()
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if len(line) == 0 || line[0] == '#' {
+			continue
+		}
+		_, err := ParseGenericScope(line)
+		if err != nil {
+			fmt.Println("BAD: " + line)
+		}
+		assert.Error(err)
+	}
+	assert.NoError(scanner.Err())
+}
+
 func TestInteropPermissionValid(t *testing.T) {
 	assert := assert.New(t)
 	file, err := os.Open("testdata/permission_scopes_valid.txt")
@@ -87,13 +110,13 @@ func TestInteropPermissionValid(t *testing.T) {
 			fmt.Println("BAD: " + line)
 		}
 		assert.NoError(err)
-		p, err := ParseScope(line)
+		p, err := ParsePermissionString(line)
 		if err != nil {
 			fmt.Println("BAD: " + line)
 		}
 		assert.NoError(err)
 		if p != nil {
-			assert.False(p.Scope() == "")
+			assert.False(p.ScopeString() == "")
 		}
 	}
 	assert.NoError(scanner.Err())
@@ -113,7 +136,7 @@ func TestInteropPermissionInvalid(t *testing.T) {
 		if len(line) == 0 || line[0] == '#' {
 			continue
 		}
-		_, err := ParseScope(line)
+		_, err := ParsePermissionString(line)
 		if err == nil {
 			fmt.Println("BAD: " + line)
 		}
