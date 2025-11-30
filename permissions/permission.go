@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"strings"
-	"unicode"
 
 	"github.com/bluesky-social/indigo/atproto/syntax"
 )
@@ -16,12 +14,9 @@ var (
 	ErrUnknownResource         = errors.New("unknown permission resource")
 )
 
-type GenericPermission struct {
-	Resource   string     `json:"resource"`
-	Positional string     `json:"positional"`
-	Params     url.Values `json:"params"`
-}
-
+// Parsed components of an AT permission, as currently specified.
+//
+// This type is somewhat redundant with the "SchemaPermission" type in the indigo lexicon package, but it can represent all possible permissions, not just those found in permission sets.
 type Permission struct {
 	Type     string `json:"type,omitempty"`
 	Resource string `json:"resource"`
@@ -37,6 +32,9 @@ type Permission struct {
 	NSID       string   `json:"nsid,omitempty"`
 }
 
+// Renders a permission as a permission scope string.
+//
+// If the permission contains information which only makes sense in the context of a permission-set (eg, the inheritAud flag), it will be silently dropped.
 func (p *Permission) ScopeString() string {
 
 	positional := ""
@@ -99,64 +97,9 @@ func (p *Permission) ScopeString() string {
 	return scope
 }
 
-func ParseGenericScope(scope string) (*GenericPermission, error) {
-
-	if !isASCII(scope) {
-		return nil, ErrInvalidPermissionSyntax
-	}
-
-	front, query, _ := strings.Cut(scope, "?")
-	resource, positional, _ := strings.Cut(front, ":")
-
-	// XXX: more charset restrictions
-
-	params, err := url.ParseQuery(query)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidPermissionSyntax, err)
-	}
-
-	p := GenericPermission{
-		Resource:   resource,
-		Positional: positional,
-		Params:     params,
-	}
-	return &p, nil
-}
-
-// TODO: improve this function, add tests
-func validBlobAccept(accept string) bool {
-	if accept == "*/*" {
-		return true
-	}
-	parts := strings.SplitN(accept, "/", 3)
-	if len(parts) != 2 {
-		return false
-	}
-	if parts[0] == "*" {
-		return false
-	}
-	if parts[1] == "**" {
-		return false
-	}
-	return true
-}
-
-// TODO: improve this function, add tests
-func validServiceRef(accept string) bool {
-	parts := strings.SplitN(accept, "#", 3)
-	if len(parts) != 2 {
-		return false
-	}
-	_, err := syntax.ParseDID(parts[0])
-	if err != nil {
-		return false
-	}
-	if len(parts[1]) == 0 {
-		return false
-	}
-	return true
-}
-
+// Parses a permission scope string (as would be found as a component of an OAuth scope string) into a [Permission].
+//
+// This function is strict: it is case sensitive, verifies field syntax, and will throw an error on unknown parameters/fields. Note that calling code is usually supposed to simply skip any permission which cause such errors, not reject entire requests.
 func ParsePermissionString(scope string) (*Permission, error) {
 	g, err := ParseGenericScope(scope)
 	if err != nil {
@@ -342,13 +285,4 @@ func ParsePermissionString(scope string) (*Permission, error) {
 		return nil, fmt.Errorf("%w: %s", ErrUnknownResource, g.Resource)
 	}
 	return &p, nil
-}
-
-func isASCII(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] > unicode.MaxASCII {
-			return false
-		}
-	}
-	return true
 }
