@@ -191,9 +191,6 @@ func ParseSchemaDef(raw any, nsid syntax.NSID, name string) (*Def, error) {
 			return nil, err
 		}
 		def.Fields = qp
-		if s.Message == nil {
-			return nil, fmt.Errorf("empty subscription message type")
-		}
 		u := s.Message.Schema
 		def.Closed = u.Closed != nil && *u.Closed
 		def.Options = u.Refs

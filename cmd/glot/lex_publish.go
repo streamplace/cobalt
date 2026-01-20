@@ -73,7 +73,7 @@ func runLexPublish(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	cdir := identity.DefaultDirectory()
-	c, err := atclient.LoginWithPassword(ctx, cdir, *atid, pass, "", nil)
+	c, err := atclient.LoginWithPassword(ctx, cdir, atid, pass, "", nil)
 	if err != nil {
 		return nil
 	}

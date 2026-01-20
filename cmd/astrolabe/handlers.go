@@ -71,7 +71,7 @@ func (srv *Server) WebAccount(c echo.Context) error {
 		return echo.NewHTTPError(404, "failed to parse handle or DID")
 	}
 
-	ident, err := srv.dir.Lookup(ctx, *atid)
+	ident, err := srv.dir.Lookup(ctx, atid)
 	if err != nil {
 		// TODO: proper error page?
 		return err
@@ -103,7 +103,7 @@ func (srv *Server) WebRepo(c echo.Context) error {
 		return echo.NewHTTPError(400, "failed to parse handle or DID")
 	}
 
-	ident, err := srv.dir.Lookup(ctx, *atid)
+	ident, err := srv.dir.Lookup(ctx, atid)
 	if err != nil {
 		// TODO: proper error page?
 		return err
@@ -145,7 +145,7 @@ func (srv *Server) WebRepoCollection(c echo.Context) error {
 		return echo.NewHTTPError(400, "failed to parse collection NSID")
 	}
 
-	ident, err := srv.dir.Lookup(ctx, *atid)
+	ident, err := srv.dir.Lookup(ctx, atid)
 	if err != nil {
 		// TODO: proper error page?
 		return err
@@ -208,7 +208,7 @@ func (srv *Server) WebRepoRecord(c echo.Context) error {
 		return echo.NewHTTPError(400, "failed to parse record key")
 	}
 
-	ident, err := srv.dir.Lookup(ctx, *atid)
+	ident, err := srv.dir.Lookup(ctx, atid)
 	if err != nil {
 		// TODO: proper error page?
 		return err
