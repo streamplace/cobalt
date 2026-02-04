@@ -3,7 +3,7 @@ module tangled.org/bnewbold.net/cobalt
 go 1.25
 
 require (
-	github.com/bluesky-social/indigo v0.0.0-20260120225912-12d69fa4d209
+	github.com/bluesky-social/indigo v0.0.0-20260203235305-a86f3ae1f8ec
 	github.com/bluesky-social/jetstream v0.0.0-20250414024304-d17bd81a945e
 	github.com/earthboundkid/versioninfo/v2 v2.24.1
 	github.com/flosch/pongo2/v6 v6.0.0
