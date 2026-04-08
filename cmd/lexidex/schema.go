@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/bluesky-social/indigo/atproto/lexicon"
@@ -93,12 +94,7 @@ func ParseSchemaFile(sf *lexicon.SchemaFile, nsid syntax.NSID) ([]Def, error) {
 }
 
 func stringInList(list []string, val string) bool {
-	for _, v := range list {
-		if v == val {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, val)
 }
 
 func ParseFields(properties map[string]lexicon.SchemaDef, required []string, nullable []string, nsid syntax.NSID) ([]Def, error) {
