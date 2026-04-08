@@ -1,6 +1,6 @@
 module tangled.org/bnewbold.net/cobalt
 
-go 1.25
+go 1.26
 
 require (
 	github.com/bluesky-social/indigo v0.0.0-20260203235305-a86f3ae1f8ec
