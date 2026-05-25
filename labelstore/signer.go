@@ -1,4 +1,4 @@
-package labeling
+package labelstore
 
 import (
 	"github.com/bluesky-social/indigo/atproto/atcrypto"
@@ -6,18 +6,18 @@ import (
 	"github.com/bluesky-social/indigo/atproto/syntax"
 )
 
-type LabelMaker struct {
+type LabelSigner struct {
 	DID        syntax.DID
 	SigningKey atcrypto.PrivateKey
 }
 
 // CID is optional, use empty string if not known.
-func (ls *LabelMaker) CreateLabel(uri string, cid string, val string) (*labeling.Label, error) {
+func (ls *LabelSigner) CreateLabel(uri string, cid string, val string) (*labeling.Label, error) {
 	return ls.CreateExpiringLabel(uri, cid, val, "")
 }
 
 // CID is optional, use empty string if not known.
-func (ls *LabelMaker) CreateExpiringLabel(uri string, cid string, val string, exp syntax.Datetime) (*labeling.Label, error) {
+func (ls *LabelSigner) CreateExpiringLabel(uri string, cid string, val string, exp syntax.Datetime) (*labeling.Label, error) {
 	// TODO: validate 'val'?
 	l := labeling.Label{
 		CreatedAt: syntax.DatetimeNow().String(),
@@ -42,7 +42,7 @@ func (ls *LabelMaker) CreateExpiringLabel(uri string, cid string, val string, ex
 }
 
 // CID is optional, use empty string if not known.
-func (ls *LabelMaker) NegateLabel(uri string, cid string, val string) (*labeling.Label, error) {
+func (ls *LabelSigner) NegateLabel(uri string, cid string, val string) (*labeling.Label, error) {
 	yes := true
 	l := labeling.Label{
 		CreatedAt: syntax.DatetimeNow().String(),

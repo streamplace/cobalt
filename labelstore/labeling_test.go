@@ -1,4 +1,4 @@
-package labeling
+package labelstore
 
 import (
 	"testing"
@@ -23,7 +23,7 @@ func TestLabeling(t *testing.T) {
 		t.Fail()
 	}
 
-	signer := LabelMaker{
+	signer := LabelSigner{
 		DID:        syntax.DID("did:web:labeler.example.com"),
 		SigningKey: priv,
 	}
@@ -39,19 +39,15 @@ func TestLabeling(t *testing.T) {
 	}
 
 	store := NewMemStore()
-	assert.NoError(store.PutLabels(ctx, []labeling.Label{*l1, *l2}))
+	assert.NoError(store.SaveLabels(ctx, []labeling.Label{*l1, *l2}))
 
-	out1, err := store.GetLabels(ctx, []string{l1.URI, l2.URI}, []syntax.DID{signer.DID})
+	out1, err := store.GetLabels(ctx, []string{l1.URI, l2.URI})
 	assert.NoError(err)
 	assert.Equal(2, len(out1))
 	assert.NoError(out1[0].VerifySignature(pub))
 	assert.NoError(out1[1].VerifySignature(pub))
 
-	out2, err := store.GetLabels(ctx, []string{"did:web:other.example.com"}, []syntax.DID{signer.DID})
+	out2, err := store.GetLabels(ctx, []string{"did:web:other.example.com"})
 	assert.NoError(err)
 	assert.Equal(0, len(out2))
-
-	out3, err := store.GetLabels(ctx, []string{l1.URI, l2.URI}, []syntax.DID{"did:web:subj.example.com"})
-	assert.NoError(err)
-	assert.Equal(0, len(out3))
 }

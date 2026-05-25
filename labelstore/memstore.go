@@ -1,8 +1,9 @@
-package labeling
+package labelstore
 
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/bluesky-social/indigo/atproto/labeling"
@@ -13,40 +14,41 @@ import (
 //
 // Stores only a single label per source per URI. Eg, does not store separate labels for different record versions (CIDs).
 type MemStore struct {
-	Labels map[string]map[syntax.DID]labeling.Label
+	mtx    sync.RWMutex
+	Labels map[string][]labeling.Label
 }
+
+var _ LabelStore = (*MemStore)(nil)
 
 func NewMemStore() *MemStore {
 	ms := MemStore{
-		Labels: map[string]map[syntax.DID]labeling.Label{},
+		Labels: map[string][]labeling.Label{},
 	}
 	return &ms
 }
 
-func (s *MemStore) GetLabels(ctx context.Context, uris []string, srcs []syntax.DID) ([]labeling.Label, error) {
-	if len(uris) == 0 || len(srcs) == 0 {
+func (s *MemStore) GetLabels(ctx context.Context, subjects []string) ([]labeling.Label, error) {
+	if len(subjects) == 0 {
 		return []labeling.Label{}, nil
 	}
 
 	now := time.Now()
+	s.mtx.RLock()
+	defer s.mtx.RUnlock()
 
 	out := []labeling.Label{}
-	for _, uri := range uris {
-		m, ok := s.Labels[uri]
+	for _, uri := range subjects {
+		batch, ok := s.Labels[uri]
 		if !ok {
 			continue
 		}
-		for _, src := range srcs {
-			l, ok := m[syntax.DID(src)]
-			if !ok {
-				continue
-			}
+		for _, l := range batch {
 			if l.Negated != nil && *l.Negated == true {
 				continue
 			}
 			cts, err := syntax.ParseDatetime(l.CreatedAt)
 			if err != nil {
-				// ignore bad timestamp
+				// ignore labels with bad timestamp
 				continue
 			}
 			// one minute of fuzzy time
@@ -69,37 +71,34 @@ func (s *MemStore) GetLabels(ctx context.Context, uris []string, srcs []syntax.D
 	return out, nil
 }
 
-func (s *MemStore) GetShortLabels(ctx context.Context, uris []string, srcs []syntax.DID) ([]ShortLabel, error) {
-	labels, err := s.GetLabels(ctx, uris, srcs)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]ShortLabel, len(labels))
-	for i, l := range labels {
-		out[i] = ShortLabel{
-			SourceDID: l.SourceDID,
-			URI:       l.URI,
-			CID:       l.CID,
-			Val:       l.Val,
-			CreatedAt: l.CreatedAt,
-		}
-	}
-	return out, nil
-}
+func (s *MemStore) SaveLabels(ctx context.Context, labels []labeling.Label) error {
+	s.mtx.Lock()
+	defer s.mtx.Unlock()
 
-func (s *MemStore) PutLabels(ctx context.Context, labels []labeling.Label) error {
 	for _, l := range labels {
-		src, err := syntax.ParseDID(l.SourceDID)
+		_, err := syntax.ParseDID(l.SourceDID)
 		if err != nil {
 			return fmt.Errorf("invalid DID in label (%s): %w", l.SourceDID, err)
 		}
 
-		_, ok := s.Labels[l.URI]
+		batch, ok := s.Labels[l.URI]
 		if !ok {
-			s.Labels[l.URI] = map[syntax.DID]labeling.Label{}
+			batch = []labeling.Label{}
+		}
+		existing := false
+
+		for i, e := range batch {
+			if !(e.SourceDID == l.SourceDID && e.URI == l.URI && e.CID == l.CID && e.Val == l.Val) {
+				continue
+			}
+			batch[i] = l
+			existing = true
 		}
 
-		s.Labels[l.URI][src] = l
+		if !existing {
+			batch = append(batch, l)
+		}
+		s.Labels[l.URI] = batch
 	}
 	return nil
 }
