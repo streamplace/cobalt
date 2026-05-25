@@ -57,6 +57,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	e.HideBanner = true
+	e.HidePort = true
 	e.Use(slogecho.New(logger))
 	e.Use(middleware.Recover())
 	e.Use(middleware.BodyLimit("64M"))
