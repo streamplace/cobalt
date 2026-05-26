@@ -1,17 +1,15 @@
 package main
 
 import (
+	"encoding/json"
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
-	"net/url"
-	"time"
 
-	"github.com/bluesky-social/indigo/atproto/identity"
+	"tangled.org/bnewbold.net/cobalt/labelclient"
+
 	"github.com/bluesky-social/indigo/atproto/syntax"
-
-	"github.com/gorilla/websocket"
+	"github.com/bluesky-social/indigo/atproto/labeling"
 	"github.com/urfave/cli/v3"
 )
 
@@ -48,53 +46,20 @@ func runStream(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("invalid mod service DID: %w", err)
 	}
 
-	// skip handle verification
-	bdir := identity.BaseDirectory{
-		SkipHandleVerification: true,
-		TryAuthoritativeDNS:    false,
-		SkipDNSDomainSuffixes:  []string{".bsky.social"},
-		UserAgent:              USER_AGENT,
-	}
-	cdir := identity.NewCacheDirectory(&bdir, 10_000, time.Hour*24, time.Minute*2, time.Minute*5)
-
-	ident, err := cdir.LookupDID(ctx, did)
-	if err != nil {
-		return err
-	}
-	atLabeler, ok := ident.Services["atproto_labeler"]
-	if !ok || atLabeler.Type != "AtprotoLabeler" {
-		return fmt.Errorf("service DID does not include labeler entry")
-	}
-	host := atLabeler.URL
-
-	dialer := websocket.DefaultDialer
-	u, err := url.Parse(host)
-	if err != nil {
-		return fmt.Errorf("invalid labeler URL: %w", err)
-	}
-	switch u.Scheme {
-	case "http":
-		u.Scheme = "ws"
-	case "https":
-		u.Scheme = "wss"
-	}
-	u.Path = "xrpc/com.atproto.label.subscribeLabels"
-	if cmd.IsSet("cursor") {
-		u.RawQuery = fmt.Sprintf("cursor=%d", cmd.Int("cursor"))
-	}
-	urlString := u.String()
-	conn, _, err := dialer.Dial(urlString, http.Header{
-		"User-Agent": []string{USER_AGENT},
+	lc := labelclient.NewConsumer(func (lbl labeling.Label) {
+		b, err := json.Marshal(lbl)
+		if err != nil {
+			slog.Error("failed to marshal label", "err", err)
+			return
+		}
+		fmt.Println(string(b))
 	})
-	if err != nil {
-		return fmt.Errorf("subscribing to label stream failed (dialing): %w", err)
+	lc.SkipVerifySig = !cmd.Bool("verify-sig")
+
+	cursor := int64(-1)
+	if cmd.IsSet("cursor") {
+		cursor = cmd.Int64("cursor")
 	}
 
-	lc := LabelConsumer{
-		VerifySigs: cmd.Bool("verify"),
-		Logger:     slog.With("system", "labeling", "remote", conn.RemoteAddr().String()),
-		Dir:        cdir,
-	}
-
-	return lc.Run(ctx, conn)
+	return lc.SubscribeDID(ctx, did, cursor)
 }
