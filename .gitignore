@@ -23,8 +23,5 @@ src/build/
 /lexidex
 /slinky
 
-# glot files
-/lexicons
-
 # Don't ignore this file itself
 !.gitignore
