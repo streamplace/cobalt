@@ -88,6 +88,38 @@ func TestStore(t *testing.T) {
 	require.NoError(err)
 	assert.Equal(int64(3), seq)
 
+	batch, _, err = s.QueryLabels(ctx, nil, nil, "", 50)
+	require.NoError(err)
+	assert.Equal(3, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, nil, nil, "999", 50)
+	require.NoError(err)
+	assert.Equal(0, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, nil, []syntax.DID{did1, did2}, "", 50)
+	require.NoError(err)
+	assert.Equal(3, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, nil, []syntax.DID{did2}, "", 50)
+	require.NoError(err)
+	assert.Equal(0, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, []string{"at://did:web:alice.example/app.bsky.feed.post/bbb"}, nil, "", 50)
+	require.NoError(err)
+	assert.Equal(2, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, []string{"at://did:web:alice.example/app.*"}, nil, "", 50)
+	require.NoError(err)
+	assert.Equal(3, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, []string{"*"}, nil, "", 50)
+	require.NoError(err)
+	assert.Equal(3, len(batch))
+
+	batch, _, err = s.QueryLabels(ctx, []string{"*/aaa"}, nil, "", 50)
+	require.NoError(err)
+	assert.Equal(0, len(batch))
+
 	require.NoError(s.SaveLabels(ctx, []labeling.Label{l1neg}))
 
 	seq, err = s.LatestSeq(ctx)

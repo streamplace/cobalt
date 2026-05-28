@@ -177,16 +177,32 @@ func (s *Store) LatestSeq(ctx context.Context) (int64, error) {
 	return int64(row.ID), nil
 }
 
-func (s *Store) QueryLabels(ctx context.Context, subjectPatterns []string, sources []syntax.DID, cursor string, limit int) ([]labeling.Label, error) {
+func (s *Store) QueryLabels(ctx context.Context, subjectPatterns []string, sources []syntax.DID, cursor string, limit int) ([]labeling.Label, string, error) {
 
 	var rows []Label
+	if limit <= 0 {
+		limit = 50
+	}
 
 	q := s.db.Where("neg = ?", false).Where(
 		s.db.Where("exp IS NULL").Or("exp > ?", time.Now()),
 	).Order("id asc").Limit(limit)
 
-	// XXX: "LIKE" globbing instead of exact matches
-	q = q.Where("uri IN ?", subjectPatterns)
+	anyGlob := false
+	match := s.db
+	for _, uri := range subjectPatterns {
+		if strings.HasSuffix(uri, "*") {
+			anyGlob = true
+			match = match.Or("uri LIKE ?", strings.TrimSuffix(uri, "*")+"%")
+		} else {
+			match = match.Or("uri = ?", uri)
+		}
+	}
+	if anyGlob {
+		q = q.Where(match)
+	} else if len(subjectPatterns) > 0 {
+		q = q.Where("uri IN ?", subjectPatterns)
+	}
 
 	if len(sources) > 0 {
 		q = q.Where("src IN ?", sources)
@@ -195,21 +211,28 @@ func (s *Store) QueryLabels(ctx context.Context, subjectPatterns []string, sourc
 	if cursor != "" {
 		seq, err := strconv.Atoi(cursor)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		q = q.Where("id > ?", seq)
 	}
 
+	q = q.Debug()
+
 	if err := q.Find(&rows).Error; err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
 	out := make([]labeling.Label, len(rows))
 	for i, row := range rows {
 		if err := json.Unmarshal(row.Data, &out[i]); err != nil {
-			return nil, err
+			return nil, "", err
 		}
 	}
 
-	return out, nil
+	nextCursor := ""
+	if len(rows) > 0 && len(rows) == limit {
+		nextCursor = fmt.Sprintf("%d", rows[len(rows)-1].ID)
+	}
+
+	return out, nextCursor, nil
 }

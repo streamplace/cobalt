@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,7 +32,7 @@ func (srv *Server) RunAPI(bind string) {
 	http.HandleFunc("GET /", HomeEndpoint)
 	http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.createLabel", svcAuth.Middleware(srv.CreateLabelEndpoint, true))
 	http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.negateLabel", svcAuth.Middleware(srv.NegateLabelEndpoint, true))
-	http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.getLabels", srv.GetLabelsEndpoint)
+	http.HandleFunc("GET /xrpc/com.atproto.label.queryLabels", srv.QueryLabelsEndpoint)
 	http.HandleFunc("GET /xrpc/com.atproto.label.subscribeLabels", srv.SubscribeLabelsEndpoint)
 
 	if err := srv.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -154,36 +155,45 @@ func (srv *Server) mutateLabelEndpoint(w http.ResponseWriter, r *http.Request, n
 	}
 }
 
-type GetLabelsResponse struct {
+type QueryLabelsResponse struct {
+	Cursor string           `json:"cursor,omitempty"`
 	Labels []labeling.Label `json:"labels"`
 }
 
-func (srv *Server) GetLabelsEndpoint(w http.ResponseWriter, r *http.Request) {
+func (srv *Server) QueryLabelsEndpoint(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	// parse query params
 	params := r.URL.Query()
-	subjects := params["subject"]
-	if len(subjects) == 0 {
-		http.Error(w, fmt.Sprintf(`{"error": "BadRequest", "message": "missing subject parameter"}`), http.StatusBadRequest)
-		return
-	}
-	for _, subj := range subjects {
-		_, err := syntax.ParseURI(subj)
+	uriPatterns := params["uriPatterns"]
+	var sources []syntax.DID
+	for _, raw := range params["sources"] {
+		did, err := syntax.ParseDID(raw)
 		if err != nil {
-			http.Error(w, fmt.Sprintf(`{"error": "BadRequest", "message": "invalid subject URI: %s"}`, subj), http.StatusBadRequest)
+			http.Error(w, fmt.Sprintf(`{"error": "BadRequest", "message": "invalid source DID: %s"}`, raw), http.StatusBadRequest)
+			return
+		}
+		sources = append(sources, did)
+	}
+	limit := 50
+	rawLimit := params.Get("limit")
+	if rawLimit != "" {
+		limit, err := strconv.Atoi(rawLimit)
+		if err != nil || limit < 1 || limit > 250 {
+			http.Error(w, fmt.Sprintf(`{"error": "BadRequest", "message": "invalid limit"}`), http.StatusBadRequest)
 			return
 		}
 	}
+	cursor := params.Get("limit")
 
-	labels, err := srv.Store.GetLabels(r.Context(), subjects, nil)
+	labels, nextCursor, err := srv.Store.QueryLabels(r.Context(), uriPatterns, sources, cursor, limit)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error": "InternalServerError", "message": "%s"}`, err.Error()), http.StatusInternalServerError)
 		return
 	}
-
-	respBody := GetLabelsResponse{
+	respBody := QueryLabelsResponse{
 		Labels: labels,
+		Cursor: nextCursor,
 	}
 
 	if err := json.NewEncoder(w).Encode(respBody); err != nil {
