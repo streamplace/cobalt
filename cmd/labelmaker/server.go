@@ -17,13 +17,14 @@ type Server struct {
 	Store          Store
 	SigningKey     atcrypto.PrivateKey
 	ServiceDID     syntax.DID
+	AdminPassword  string
 	AuthorizedDIDs []syntax.DID
 	Broker         *Broker
 
 	httpServer *http.Server
 }
 
-func NewServer(db *gorm.DB, signingKey atcrypto.PrivateKey, serviceDID syntax.DID, authDIDs []syntax.DID) (*Server, error) {
+func NewServer(db *gorm.DB, signingKey atcrypto.PrivateKey, serviceDID syntax.DID, authDIDs []syntax.DID, adminPass string) (*Server, error) {
 
 	srv := Server{
 		Logger: slog.Default(),
@@ -34,6 +35,7 @@ func NewServer(db *gorm.DB, signingKey atcrypto.PrivateKey, serviceDID syntax.DI
 		ServiceDID:     serviceDID,
 		AuthorizedDIDs: authDIDs,
 		Broker:         NewBroker(),
+		AdminPassword:  adminPass,
 	}
 
 	if err := srv.Store.MigrateDatabase(); err != nil {

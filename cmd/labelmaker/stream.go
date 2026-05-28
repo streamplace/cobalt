@@ -131,7 +131,7 @@ func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Reques
 
 	// if cursor was provided, backfill from database first
 	if backfill {
-		if err = srv.backfillSubscriber(ctx, sub); err != nil {
+		if err = srv.backfillSubscriber(ctx, sub, 0); err != nil {
 			srv.Logger.Warn("backfilling failed", "err", err)
 			conn.Close()
 			return
@@ -143,7 +143,7 @@ func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Reques
 
 	// if we did backfill, do one last pass to catch any missed rows
 	if backfill {
-		if err = srv.backfillSubscriber(ctx, sub); err != nil {
+		if err = srv.backfillSubscriber(ctx, sub, 1); err != nil {
 			srv.Logger.Warn("follow-up backfilling failed", "err", err)
 			srv.Broker.unregister <- sub
 			conn.Close()
@@ -158,18 +158,19 @@ func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Reques
 	go sub.writeLoop()
 }
 
-func (srv *Server) backfillSubscriber(ctx context.Context, sub *Subscriber) error {
+func (srv *Server) backfillSubscriber(ctx context.Context, sub *Subscriber, inc int) error {
 
+	// increment is to move one forward in follow-up batch
+	rows, err := srv.Store.ScanLabelRows(ctx, sub.seq+int64(inc))
+	if err != nil {
+		return err
+	}
 	for {
-		rows, err := srv.Store.ScanLabelRows(ctx, sub.seq)
-		if err != nil {
-			return err
-		}
 		if len(rows) == 0 {
 			break
 		}
 		for _, row := range rows {
-			if sub.seq >= int64(row.ID) {
+			if sub.seq > int64(row.ID) {
 				continue
 			}
 			sub.conn.SetWriteDeadline(time.Now().Add(writeWait))
@@ -184,7 +185,12 @@ func (srv *Server) backfillSubscriber(ctx context.Context, sub *Subscriber) erro
 			}
 			sub.seq = msg.Seq
 		}
-	}
 
+		// next batch should be "plus one" to prevent looping on the same row
+		rows, err = srv.Store.ScanLabelRows(ctx, sub.seq+1)
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }

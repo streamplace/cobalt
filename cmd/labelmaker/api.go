@@ -30,8 +30,15 @@ func (srv *Server) RunAPI(bind string) {
 	}
 
 	http.HandleFunc("GET /", HomeEndpoint)
-	http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.createLabel", svcAuth.Middleware(srv.CreateLabelEndpoint, true))
-	http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.negateLabel", svcAuth.Middleware(srv.NegateLabelEndpoint, true))
+	if srv.AdminPassword != "" {
+		srv.Logger.Info("configuring admin auth")
+		http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.createLabel", auth.AdminAuthMiddleware(srv.CreateLabelEndpoint, []string{srv.AdminPassword}))
+		http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.negateLabel", auth.AdminAuthMiddleware(srv.NegateLabelEndpoint, []string{srv.AdminPassword}))
+	} else {
+		srv.Logger.Info("configuring service auth", "authorized", srv.AuthorizedDIDs)
+		http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.createLabel", svcAuth.Middleware(srv.CreateLabelEndpoint, true))
+		http.HandleFunc("POST /xrpc/at.nsid.cobalt.label.negateLabel", svcAuth.Middleware(srv.NegateLabelEndpoint, true))
+	}
 	http.HandleFunc("GET /xrpc/com.atproto.label.queryLabels", srv.QueryLabelsEndpoint)
 	http.HandleFunc("GET /xrpc/com.atproto.label.subscribeLabels", srv.SubscribeLabelsEndpoint)
 

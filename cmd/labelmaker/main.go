@@ -68,6 +68,11 @@ func run(args []string) error {
 						Required: true,
 						Sources:  cli.EnvVars("LABELMAKER_SIGNING_KEY_SECRET"),
 					},
+					&cli.StringFlag{
+						Name:    "admin-password",
+						Usage:   "secret password for admin auth (HTTP Basic, user 'admin')",
+						Sources: cli.EnvVars("LABELMAKER_ADMIN_PASSWORD"),
+					},
 				},
 			},
 		},
@@ -105,7 +110,7 @@ func runServe(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	srv, err := NewServer(db, signingKey, did, authDIDs)
+	srv, err := NewServer(db, signingKey, did, authDIDs, cmd.String("admin-password"))
 	if err != nil {
 		return err
 	}
