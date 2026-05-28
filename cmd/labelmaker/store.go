@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/bluesky-social/indigo/atproto/labeling"
@@ -48,9 +50,13 @@ func (s *Store) UpsertLabels(ctx context.Context, labels []labeling.Label) ([]La
 			neg = true
 		}
 
+		cid := ""
+		if labels[i].CID != nil {
+			cid = *labels[i].CID
+		}
 		rows[i] = Label{
 			URI:       labels[i].URI,
-			CID:       labels[i].CID,
+			CID:       cid,
 			Val:       labels[i].Val,
 			SourceDID: labels[i].SourceDID,
 			ExpiresAt: exp,
@@ -61,7 +67,8 @@ func (s *Store) UpsertLabels(ctx context.Context, labels []labeling.Label) ([]La
 
 	// first try simple create (fast path)
 	err := s.db.Create(&rows).Error
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
+	// NOTE: there is a bug with unique constraint detection with sqlite, so gorm.ErrDuplicatedKey doesn't always match
+	if err != nil && (errors.Is(err, gorm.ErrDuplicatedKey) || strings.Contains(err.Error(), "UNIQUE constraint failed")) {
 		err = s.upsertRows(ctx, &rows)
 	}
 	if err != nil {
@@ -86,11 +93,21 @@ func (s *Store) upsertRows(ctx context.Context, rows *[]Label) error {
 			if err != nil {
 				return err
 			}
-			/* XXX: need to deserialize for this check?
-			if existing.CreatedAt > row.CreatedAt {
-				return fmt.Errorf("existing label is newer: %s",existing.CreatedAt)
+
+			// inefficiently compare createdAt timestamps to prevent clobbering
+			var existingLabel labeling.Label
+			if err := json.Unmarshal(existing.Data, &existingLabel); err != nil {
+				return err
 			}
-			*/
+			var newLabel labeling.Label
+			if err := json.Unmarshal(row.Data, &newLabel); err != nil {
+				return err
+			}
+			if syntax.Datetime(existingLabel.CreatedAt).Time().After(syntax.Datetime(newLabel.CreatedAt).Time()) {
+				// bailout of the entire attempt
+				return fmt.Errorf("existing label is newer: %s", existingLabel.CreatedAt)
+			}
+
 			// delete existing
 			if err := tx.Delete(&Label{}, existing.ID).Error; err != nil {
 				return err
@@ -110,16 +127,22 @@ func (s *Store) SaveLabels(ctx context.Context, labels []labeling.Label) error {
 	return err
 }
 
-func (s *Store) GetLabels(ctx context.Context, subjects []string) ([]labeling.Label, error) {
+func (s *Store) GetLabels(ctx context.Context, subjects []string, sources []syntax.DID) ([]labeling.Label, error) {
 
 	if len(subjects) == 0 {
 		return []labeling.Label{}, nil
 	}
 
-	var rows []Label
-	if err := s.db.Where("uri IN ?", subjects).Where("neg = ?", false).Where(
+	q := s.db.Where("neg = ?", false).Where(
 		s.db.Where("exp IS NULL").Or("exp > ?", time.Now()),
-	).Find(&rows).Error; err != nil {
+	).Where("uri IN ?", subjects)
+
+	if len(sources) > 0 {
+		q = q.Where("src IN ?", sources)
+	}
+
+	var rows []Label
+	if err := q.Find(&rows).Error; err != nil {
 		return nil, err
 	}
 
@@ -142,9 +165,13 @@ func (s *Store) ScanLabelRows(ctx context.Context, cursor int64) ([]Label, error
 }
 
 func (s *Store) LatestSeq(ctx context.Context) (int64, error) {
+	// NOTE: could return just the 'id' for efficiency
 	var row Label
-	// TODO: could return just the id
-	if err := s.db.Order("id dsc").First(&row).Error; err != nil {
+	err := s.db.Order("id DESC").First(&row).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return 0, nil
+		}
 		return 0, err
 	}
 	return int64(row.ID), nil

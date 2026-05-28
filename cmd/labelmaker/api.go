@@ -17,7 +17,7 @@ import (
 func (srv *Server) RunAPI(bind string) {
 
 	svcAuth := auth.ServiceAuthValidator{
-		Audience:        srv.ServiceDID.String(), // XXX: full audience with fragment?
+		Audience:        srv.ServiceDID.String(), // TODO: full audience with fragment?
 		Dir:             identity.DefaultDirectory(),
 		TimestampLeeway: time.Second * 5,
 	}
@@ -176,7 +176,7 @@ func (srv *Server) GetLabelsEndpoint(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	labels, err := srv.Store.GetLabels(r.Context(), subjects)
+	labels, err := srv.Store.GetLabels(r.Context(), subjects, nil)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error": "InternalServerError", "message": "%s"}`, err.Error()), http.StatusInternalServerError)
 		return

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"net"
 	"net/http"
 	"strconv"
 	"time"
@@ -25,20 +24,6 @@ var (
 	writeWait          = 10 * time.Second
 )
 
-func pingHandler(conn *websocket.Conn) func(message string) error {
-	return func(message string) error {
-		err := conn.WriteControl(websocket.PongMessage, []byte(message), time.Now().Add(time.Second*60))
-		if err == websocket.ErrCloseSent {
-			return nil
-		} else if e, ok := err.(net.Error); ok && e.Temporary() {
-			// TODO: is e.Temporary() the right thing here?
-			return nil
-		}
-		return err
-
-	}
-}
-
 func (sub *Subscriber) readLoop() {
 	defer func() {
 		sub.broker.unregister <- sub
@@ -46,11 +31,11 @@ func (sub *Subscriber) readLoop() {
 	}()
 
 	sub.conn.SetReadLimit(32 * 1024) // only expecting ping/pong
-	sub.conn.SetReadDeadline(time.Now().Add(pongWait))
 	sub.conn.SetPongHandler(func(string) error {
 		sub.conn.SetReadDeadline(time.Now().Add(pongWait))
 		return nil
 	})
+	// TODO: also register a ping handler?
 
 	for {
 		if _, _, err := sub.conn.ReadMessage(); err != nil {
@@ -72,7 +57,7 @@ func (sub *Subscriber) writeLoop() {
 		case msg, ok := <-sub.send:
 			sub.conn.SetWriteDeadline(time.Now().Add(writeWait))
 			if !ok {
-				// clean connection shutdown
+				// clean connection shutdown (via defered close)
 				sub.conn.WriteMessage(websocket.CloseMessage, []byte{})
 				return
 			}
@@ -96,8 +81,7 @@ func (sub *Subscriber) writeLoop() {
 
 func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Request) {
 
-	ctx, cancel := context.WithCancel(r.Context())
-	defer cancel()
+	ctx := r.Context()
 
 	seq := int64(0)
 	backfill := false
@@ -132,7 +116,6 @@ func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Reques
 		http.Error(w, fmt.Sprintf(`{"error": "BadRequest", "message": "%s"}`, err.Error()), http.StatusBadRequest)
 		return
 	}
-	defer conn.Close()
 
 	sub := &Subscriber{
 		broker: srv.Broker,
@@ -143,13 +126,14 @@ func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Reques
 		seq: seq,
 	}
 
-	// consume and discard messages
+	// start to read (and discard) messages
 	go sub.readLoop()
 
 	// if cursor was provided, backfill from database first
 	if backfill {
 		if err = srv.backfillSubscriber(ctx, sub); err != nil {
 			srv.Logger.Warn("backfilling failed", "err", err)
+			conn.Close()
 			return
 		}
 	}
@@ -162,11 +146,15 @@ func (srv *Server) SubscribeLabelsEndpoint(w http.ResponseWriter, r *http.Reques
 		if err = srv.backfillSubscriber(ctx, sub); err != nil {
 			srv.Logger.Warn("follow-up backfilling failed", "err", err)
 			srv.Broker.unregister <- sub
+			conn.Close()
 			return
 		}
 	}
 
-	// consume and discard messages
+	// start enforcing keepalive ping/pong
+	sub.conn.SetReadDeadline(time.Now().Add(pongWait))
+
+	// write broadcast messages
 	go sub.writeLoop()
 }
 
@@ -185,12 +173,16 @@ func (srv *Server) backfillSubscriber(ctx context.Context, sub *Subscriber) erro
 				continue
 			}
 			sub.conn.SetWriteDeadline(time.Now().Add(writeWait))
-			// XXX
-			frame := []byte{}
-			if err := sub.conn.WriteMessage(websocket.BinaryMessage, frame); err != nil {
+
+			msg, err := rowToMessage(row)
+			if err != nil {
 				return err
 			}
-			sub.seq = int64(row.ID)
+
+			if err := sub.conn.WriteMessage(websocket.BinaryMessage, msg.Frame); err != nil {
+				return err
+			}
+			sub.seq = msg.Seq
 		}
 	}
 

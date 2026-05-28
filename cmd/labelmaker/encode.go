@@ -14,7 +14,7 @@ import (
 func rowToMessage(row Label) (*LabelsMessage, error) {
 
 	var lbl labeling.Label
-	if err := json.Unmarshal(row.Data, lbl); err != nil {
+	if err := json.Unmarshal(row.Data, &lbl); err != nil {
 		return nil, err
 	}
 
