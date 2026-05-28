@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
-	"net/url"
 	"net/http"
+	"net/url"
 	"time"
 
 	comatproto "github.com/bluesky-social/indigo/api/atproto"
+	"github.com/bluesky-social/indigo/atproto/atcrypto"
 	"github.com/bluesky-social/indigo/atproto/identity"
 	"github.com/bluesky-social/indigo/atproto/labeling"
 	"github.com/bluesky-social/indigo/atproto/syntax"
-	"github.com/bluesky-social/indigo/atproto/atcrypto"
 	"github.com/bluesky-social/indigo/events"
 	"github.com/gorilla/websocket"
 )
@@ -24,15 +24,16 @@ var userAgent = "cobalt-label-consumer"
 
 // Single-threaded label string consumer.
 type Consumer struct {
-	Logger     *slog.Logger
-	Dir        identity.Directory
+	Logger *slog.Logger
+	Dir    identity.Directory
 	// If true, skips signature verification
 	SkipVerifySig bool
-	UserAgent string
-	Callback LabelHandler
+	AllowInsecure bool
+	UserAgent     string
+	Callback      LabelHandler
 
-	ctx context.Context
-	lastSeq int64
+	ctx      context.Context
+	lastSeq  int64
 	keyCache map[syntax.DID]atcrypto.PublicKey
 }
 
@@ -47,11 +48,11 @@ func NewConsumer(callback LabelHandler) *Consumer {
 	cdir := identity.NewCacheDirectory(&bdir, 10_000, 7*time.Hour*24, time.Minute*2, time.Minute*5)
 
 	return &Consumer{
-		Logger: slog.Default(),
-		Dir: cdir,
+		Logger:        slog.Default(),
+		Dir:           cdir,
 		SkipVerifySig: false,
-		UserAgent: userAgent,
-		Callback: callback,
+		UserAgent:     userAgent,
+		Callback:      callback,
 	}
 }
 
@@ -68,7 +69,6 @@ func (lc *Consumer) SubscribeDID(ctx context.Context, did syntax.DID, cursor int
 	return lc.Subscribe(ctx, atLabeler.URL, cursor)
 }
 
-
 func (lc *Consumer) Subscribe(ctx context.Context, host string, cursor int64) error {
 
 	// TODO: SSRF protection? configurable?
@@ -79,13 +79,20 @@ func (lc *Consumer) Subscribe(ctx context.Context, host string, cursor int64) er
 	}
 	u := url.URL{
 		Scheme: raw.Scheme,
-		Host: raw.Host,
+		Host:   raw.Host,
 	}
 	switch u.Scheme {
-	case "http":
+	case "http", "ws":
+		if !lc.AllowInsecure {
+			return fmt.Errorf("insecure connection schemes not supported: %s", host)
+		}
 		u.Scheme = "ws"
 	case "https":
 		u.Scheme = "wss"
+	case "wss":
+		// pass
+	default:
+		return fmt.Errorf("unsupported URL scheme: %s", host)
 	}
 	u.Path = "xrpc/com.atproto.label.subscribeLabels"
 	if cursor >= 0 {
