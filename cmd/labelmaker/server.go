@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"tangled.org/bnewbold.net/cobalt/cmd/labelmaker/store"
+
 	"github.com/bluesky-social/indigo/atproto/atcrypto"
 	"github.com/bluesky-social/indigo/atproto/labeling"
 	"github.com/bluesky-social/indigo/atproto/syntax"
@@ -14,7 +16,7 @@ import (
 
 type Server struct {
 	Logger         *slog.Logger
-	Store          Store
+	Store          *store.Store
 	SigningKey     atcrypto.PrivateKey
 	ServiceDID     syntax.DID
 	AdminPassword  string
@@ -27,10 +29,8 @@ type Server struct {
 func NewServer(db *gorm.DB, signingKey atcrypto.PrivateKey, serviceDID syntax.DID, authDIDs []syntax.DID, adminPass string) (*Server, error) {
 
 	srv := Server{
-		Logger: slog.Default(),
-		Store: Store{
-			db: db,
-		},
+		Logger:         slog.Default(),
+		Store:          store.NewStore(db),
 		SigningKey:     signingKey,
 		ServiceDID:     serviceDID,
 		AuthorizedDIDs: authDIDs,

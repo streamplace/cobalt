@@ -253,7 +253,7 @@ func (lc *Consumer) verifyLabel(ctx context.Context, lbl labeling.Label) bool {
 
 		labelKey, ok := lc.keyCache[did]
 		if !ok {
-			ident, err := lc.Dir.LookupDID(ctx, syntax.DID(lbl.SourceDID))
+			ident, err := lc.Dir.LookupDID(ctx, did)
 			if err != nil {
 				lc.Logger.Error("failed to resolve label src DID", "src", lbl.SourceDID, "err", err)
 				return false

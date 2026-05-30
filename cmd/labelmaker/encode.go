@@ -5,13 +5,15 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"tangled.org/bnewbold.net/cobalt/cmd/labelmaker/store"
+
 	comatproto "github.com/bluesky-social/indigo/api/atproto"
 	"github.com/bluesky-social/indigo/atproto/labeling"
 	"github.com/bluesky-social/indigo/events"
 	cbg "github.com/whyrusleeping/cbor-gen"
 )
 
-func rowToMessage(row Label) (*LabelsMessage, error) {
+func rowToMessage(row store.Label) (*LabelsMessage, error) {
 
 	var lbl labeling.Label
 	if err := json.Unmarshal(row.Data, &lbl); err != nil {

@@ -17,17 +17,10 @@ import (
 var USER_AGENT = "cobalt-labelc"
 
 var cmdStream = &cli.Command{
-	Name:  "stream",
-	Usage: "create new lexicon schema from template",
+	Name:      "stream",
+	Usage:     "create new lexicon schema from template",
+	ArgsUsage: "<did-or-url>",
 	Flags: []cli.Flag{
-		&cli.StringFlag{
-			// XXX: make this a positional arg; and accept handles and URLs?
-			Name:  "mod-service",
-			Usage: "DID of moderation service to connect to",
-			// XXX: remove this default
-			Value:   "did:plc:ar7c4by46qjdydhdevvrndac",
-			Sources: cli.EnvVars("ATP_MOD_SERVICE", "MOD_SERVICE"),
-		},
 		&cli.IntFlag{
 			Name:  "cursor",
 			Usage: "cursor to consume at",
@@ -41,6 +34,11 @@ var cmdStream = &cli.Command{
 }
 
 func runStream(ctx context.Context, cmd *cli.Command) error {
+
+	svcArg := cmd.Args().First()
+	if svcArg == "" {
+		return fmt.Errorf("labeler service arg is required")
+	}
 
 	lc := labelclient.NewConsumer(func(lbl labeling.Label) {
 		b, err := json.Marshal(lbl)
@@ -58,13 +56,12 @@ func runStream(ctx context.Context, cmd *cli.Command) error {
 		cursor = cmd.Int64("cursor")
 	}
 
-	svc := cmd.String("mod-service")
-	if strings.HasPrefix(svc, "did:") {
-		did, err := syntax.ParseDID(cmd.String("mod-service"))
+	if strings.HasPrefix(svcArg, "did:") {
+		did, err := syntax.ParseDID(svcArg)
 		if err != nil {
 			return fmt.Errorf("invalid mod service DID: %w", err)
 		}
 		return lc.SubscribeDID(ctx, did, cursor)
 	}
-	return lc.Subscribe(ctx, svc, cursor)
+	return lc.Subscribe(ctx, svcArg, cursor)
 }

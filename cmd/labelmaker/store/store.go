@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"context"
@@ -16,6 +16,12 @@ import (
 
 type Store struct {
 	db *gorm.DB
+}
+
+func NewStore(db *gorm.DB) *Store {
+	return &Store{
+		db: db,
+	}
 }
 
 func (s *Store) MigrateDatabase() error {
