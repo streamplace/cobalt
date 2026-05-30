@@ -27,6 +27,7 @@ func run(args []string) error {
 	}
 	app.Commands = []*cli.Command{
 		cmdStream,
+		cmdQuery,
 	}
 	return app.Run(context.Background(), args)
 }
