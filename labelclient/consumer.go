@@ -18,7 +18,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-type LabelHandler func(label labeling.Label)
+type LabelHandler func(ctx context.Context, labels []labeling.Label, seq int64)
 
 var userAgent = "cobalt-label-consumer"
 
@@ -165,14 +165,17 @@ func (lc *Consumer) SubscribeConn(ctx context.Context, conn *websocket.Conn) err
 					continue
 				}
 
+				batch := make([]labeling.Label, 0, len(evt.Labels))
 				for _, evtlbl := range evt.Labels {
 					lbl := labeling.FromLexicon(evtlbl)
 					if !lc.verifyLabel(ctx, lbl) {
+						lc.Logger.Warn("skipping invalid label", "label", lbl, "seq", evt.Seq)
 						continue
 					}
-					if lc.Callback != nil {
-						lc.Callback(lbl)
-					}
+					batch = append(batch, lbl)
+				}
+				if lc.Callback != nil {
+					lc.Callback(ctx, batch, evt.Seq)
 				}
 
 				lc.lastSeq = evt.Seq
@@ -206,10 +209,10 @@ func (lc *Consumer) startKeepalive(ctx context.Context, conn *websocket.Conn) {
 	})
 
 	conn.SetPongHandler(func(_ string) error {
-		if err := conn.SetReadDeadline(time.Now().Add(time.Minute)); err != nil {
+		if err := conn.SetReadDeadline(time.Now().Add(time.Second * 60)); err != nil {
 			lc.Logger.Error("failed to set read deadline", "err", err)
+			return err
 		}
-
 		return nil
 	})
 }
@@ -278,4 +281,8 @@ func (lc *Consumer) verifyLabel(ctx context.Context, lbl labeling.Label) bool {
 		}
 	}
 	return true
+}
+
+func (lc *Consumer) GetLastSeq() int64 {
+	return lc.lastSeq
 }

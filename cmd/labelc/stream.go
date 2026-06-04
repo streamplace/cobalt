@@ -40,13 +40,15 @@ func runStream(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("labeler service arg is required")
 	}
 
-	lc := labelclient.NewConsumer(func(lbl labeling.Label) {
-		b, err := json.Marshal(lbl)
-		if err != nil {
-			slog.Error("failed to marshal label", "err", err)
-			return
+	lc := labelclient.NewConsumer(func(ctx context.Context, labels []labeling.Label, seq int64) {
+		for _, lbl := range labels {
+			b, err := json.Marshal(lbl)
+			if err != nil {
+				slog.Error("failed to marshal label", "err", err)
+				continue
+			}
+			fmt.Println(string(b))
 		}
-		fmt.Println(string(b))
 	})
 	lc.SkipVerifySig = !cmd.Bool("verify-sig")
 	lc.AllowInsecure = true
