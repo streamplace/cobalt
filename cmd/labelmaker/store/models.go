@@ -16,15 +16,3 @@ type Label struct {
 	Negated   bool            `gorm:"column:neg"`
 	Data      json.RawMessage `gorm:"column:data"`
 }
-
-type Labeler struct {
-	ID uint64 `gorm:"column:id;primarykey"`
-	// these fields are automatically managed by gorm (by convention)
-	CreatedAt time.Time
-	UpdatedAt time.Time
-
-	// TODO: DID?
-	Hostname string `gorm:"column:hostname;not null;unique"`
-	Status   string `gorm:"column:status;default:active"`
-	LastSeq  int64  `gorm:"column:last_seq;default:0"`
-}

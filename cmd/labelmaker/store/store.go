@@ -28,9 +28,6 @@ func (s *Store) MigrateDatabase() error {
 	if err := s.db.AutoMigrate(Label{}); err != nil {
 		return err
 	}
-	if err := s.db.AutoMigrate(Labeler{}); err != nil {
-		return err
-	}
 	return nil
 }
 
