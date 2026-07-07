@@ -14,7 +14,7 @@ import (
 	"github.com/bluesky-social/indigo/atproto/identity"
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
-	"tangled.org/bnewbold.net/cobalt/netclient"
+	"github.com/streamplace/cobalt/netclient"
 
 	"github.com/urfave/cli/v3"
 )

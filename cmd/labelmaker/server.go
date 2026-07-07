@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"tangled.org/bnewbold.net/cobalt/cmd/labelmaker/store"
+	"github.com/streamplace/cobalt/cmd/labelmaker/store"
 
 	"github.com/bluesky-social/indigo/atproto/atcrypto"
 	"github.com/bluesky-social/indigo/atproto/labeling"

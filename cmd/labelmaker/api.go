@@ -226,7 +226,7 @@ This is an AT Protocol labeling service.
 
 Most API routes are under /xrpc/
     
-      Code: https://tangled.org/bnewbold.net/cobalt/cmd/labelmaker
+      Code: https://github.com/streamplace/cobalt/cmd/labelmaker
   Protocol: https://atproto.com
 `))
 }

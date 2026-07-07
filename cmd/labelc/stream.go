@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"tangled.org/bnewbold.net/cobalt/labelclient"
+	"github.com/streamplace/cobalt/labelclient"
 
 	"github.com/bluesky-social/indigo/atproto/labeling"
 	"github.com/bluesky-social/indigo/atproto/syntax"

@@ -1,4 +1,4 @@
-module tangled.org/bnewbold.net/cobalt
+module github.com/streamplace/cobalt
 
 go 1.26
 

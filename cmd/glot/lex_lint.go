@@ -11,7 +11,7 @@ import (
 
 	"github.com/bluesky-social/indigo/atproto/lexicon"
 	"github.com/bluesky-social/indigo/atproto/syntax"
-	"tangled.org/bnewbold.net/cobalt/cmd/glot/lexlint"
+	"github.com/streamplace/cobalt/cmd/glot/lexlint"
 
 	"github.com/urfave/cli/v3"
 )

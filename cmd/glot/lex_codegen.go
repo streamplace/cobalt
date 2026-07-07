@@ -10,7 +10,7 @@ import (
 	"path"
 
 	"github.com/bluesky-social/indigo/atproto/lexicon"
-	"tangled.org/bnewbold.net/cobalt/lex/lexgen"
+	"github.com/streamplace/cobalt/lex/lexgen"
 
 	"github.com/urfave/cli/v3"
 	"golang.org/x/tools/imports"

@@ -13,7 +13,7 @@ import (
 	"github.com/bluesky-social/indigo/atproto/atdata"
 	"github.com/bluesky-social/indigo/atproto/repo"
 	"github.com/bluesky-social/indigo/atproto/syntax"
-	"tangled.org/bnewbold.net/cobalt/netclient"
+	"github.com/streamplace/cobalt/netclient"
 
 	"github.com/ipfs/go-cid"
 	"github.com/urfave/cli/v3"

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"tangled.org/bnewbold.net/cobalt/cmd/labelmaker/store"
+	"github.com/streamplace/cobalt/cmd/labelmaker/store"
 
 	comatproto "github.com/bluesky-social/indigo/api/atproto"
 	"github.com/bluesky-social/indigo/atproto/labeling"
