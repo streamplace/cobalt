@@ -10,7 +10,7 @@ import (
 	"path"
 
 	"github.com/bluesky-social/indigo/atproto/lexicon"
-	"github.com/bluesky-social/indigo/lex/lexgen"
+	"tangled.org/bnewbold.net/cobalt/lex/lexgen"
 
 	"github.com/urfave/cli/v3"
 	"golang.org/x/tools/imports"
@@ -37,6 +37,14 @@ var cmdLexCodegen = &cli.Command{
 		&cli.BoolFlag{
 			Name:  "no-imports-tidy",
 			Usage: "skip cleanup of go imports in writen output",
+		},
+		&cli.BoolFlag{
+			Name:  "streamplace",
+			Usage: "use the Streamplace go-dasl codegen profile (pkg/lex value types, DRISL CBOR adapters)",
+		},
+		&cli.BoolFlag{
+			Name:  "legacy-mode",
+			Usage: "use the legacy (cmd/lexgen-compatible) codegen profile",
 		},
 	},
 	Action: runLexCodegen,
@@ -99,7 +107,9 @@ func genFile(ctx context.Context, cmd *cli.Command, cat lexicon.Catalog, p strin
 	}
 
 	cfg := lexgen.NewGenConfig()
-	if cmd.Bool("legacy-mode") {
+	if cmd.Bool("streamplace") {
+		cfg = lexgen.StreamplaceConfig()
+	} else if cmd.Bool("legacy-mode") {
 		cfg = lexgen.LegacyConfig()
 	}
 
